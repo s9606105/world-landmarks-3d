@@ -113,6 +113,7 @@ export class Engine {
     const elev = Math.sin(dayT * Math.PI) * THREE.MathUtils.degToRad(62) - (dayT < 0 || dayT > 1 ? THREE.MathUtils.degToRad(25) * Math.min(1, Math.abs(dayT < 0 ? dayT : dayT - 1) * 4) : 0);
     const az = THREE.MathUtils.degToRad(90 + dayT * 180 + (this.current?.sunAzOffset || 0));
     const dir = new THREE.Vector3(Math.sin(az) * Math.cos(elev), Math.sin(elev), Math.cos(az) * Math.cos(elev)).normalize();
+    dir.z = -dir.z; // the solar model above uses north = +z (authoring frame); the world has north = -z
     this.sunDir = dir;
     const elevDeg = THREE.MathUtils.radToDeg(elev);
     const night = THREE.MathUtils.clamp((2 - elevDeg) / 10, 0, 1); // 0 day, 1 night
@@ -127,7 +128,7 @@ export class Engine {
     this.sun.color.copy(white).lerp(warm, dusk);
     this.sun.intensity = 3.4 * (1 - night) * THREE.MathUtils.clamp(elevDeg / 6 + 0.25, 0, 1);
     if (night > 0.95) { // moonlight
-      this.sun.color.set(0x9fb4ff); this.sun.intensity = 0.25; dir.set(-0.4, 0.7, 0.4).normalize(); this.sunDir = dir;
+      this.sun.color.set(0x9fb4ff); this.sun.intensity = 0.25; dir.set(-0.4, 0.7, -0.4).normalize(); this.sunDir = dir;
     }
     this.hemi.intensity = 0.25 + (1 - night) * 0.25; this.hemi.color.set(night > 0.5 ? 0x26324d : 0xbfd8ff);
     const fogDay = new THREE.Color(0xc5d5e4), fogDusk = new THREE.Color(0xd8b394), fogNight = new THREE.Color(0x0b1220);
@@ -170,6 +171,9 @@ export class Engine {
   }
 
   mount(result) {
+    // Landmarks are authored with east = +x and north = +z, which is a left-handed (mirrored) map in three.js's
+    // right-handed frame. Mirror z once here so every scene matches reality: north = -z, east = +x.
+    result = mirrorNorth(result);
     const { group } = result;
     this.scene.add(group);
     const box = new THREE.Box3().setFromObject(group, true);
@@ -239,4 +243,18 @@ function makeStars() {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   const m = new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false });
   const p = new THREE.Points(g, m); p.frustumCulled = false; p.renderOrder = -1; return p;
+}
+
+// Converts a landmark's build() result from the authoring frame (north = +z) to the world frame (north = -z).
+function mirrorNorth(r) {
+  r.group.scale.z = -r.group.scale.z; r.group.updateMatrixWorld(true);
+  const fz = (v) => (v ? [v[0], v[1], -v[2]] : v);
+  const out = { ...r };
+  if (r.focus) out.focus = new THREE.Box3(new THREE.Vector3(r.focus.min.x, r.focus.min.y, -r.focus.max.z), new THREE.Vector3(r.focus.max.x, r.focus.max.y, -r.focus.min.z));
+  if (r.shadowCenter) out.shadowCenter = new THREE.Vector3(r.shadowCenter.x, r.shadowCenter.y, -r.shadowCenter.z);
+  if (r.personAt) out.personAt = fz(r.personAt);
+  if (r.water) out.water = { ...r.water, z: -(r.water.z || 0) };
+  const cv = r.camera || {};
+  out.camera = { ...cv, az: 180 - (cv.az ?? 35), target: fz(cv.target) };
+  return out;
 }
