@@ -17,6 +17,7 @@ export function city({ rInner = 150, rOuter = 900, block = 70, street = 22, seed
     M.windows({ wall: '#7d7f82', glass: '#1f2830', frame: '#9a9a9a', floorH: 3.4, bayW: 2.4, winW: 1.8, winH: 2.2, seed: seed + 6 }),
   ];
   const roofMat = M.concrete('#8f8c86');
+  for (const m of mats) m.envMapIntensity = Math.min(m.envMapIntensity, 0.55); // keep distant blocks from washing out under the sky
   const pitch = block + street; const n = Math.ceil(rOuter / pitch);
   for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) {
     const cx = center[0] + i * pitch, cz = center[1] + j * pitch; const d = Math.hypot(cx - center[0], cz - center[1]);
