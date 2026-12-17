@@ -48,7 +48,7 @@ export function pediment(b, mat, { w, h, depth = 1.5, x = 0, y = 0, z = 0, rotY 
   const tri = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false }); tri.translate(0, 0, -depth / 2); b.add(mat, tri, { matrix: m });
   const L = Math.hypot(w / 2, h) + cornice; const ang = Math.atan2(h, w / 2);
   for (const sg of [-1, 1]) { const c = new THREE.BoxGeometry(L, cornice, depth + cornice); c.translate(-sg * L / 2, cornice / 2, 0); c.rotateZ(sg * ang); c.translate(sg * w / 2 + 0, 0, 0); c.translate(-sg * 0, 0, 0); 
-    const c2 = new THREE.BoxGeometry(L, cornice, depth + cornice * 1.5); c2.translate(sg * -L / 2, 0, 0); c2.rotateZ(sg * ang); c2.translate(sg * (w / 2 + cornice * 0.3), cornice * 0.4, 0.05); b.add(mat, c2, { matrix: m }); }
+    const c2 = new THREE.BoxGeometry(L, cornice, depth + cornice * 1.5); c2.translate(sg * -L / 2, 0, 0); c2.rotateZ(-sg * ang); c2.translate(sg * (w / 2 + cornice * 0.3), cornice * 0.4, 0.05); b.add(mat, c2, { matrix: m }); }
   const base = new THREE.BoxGeometry(w + cornice * 2, cornice, depth + cornice * 1.5); base.translate(0, -cornice / 2, 0.05); b.add(mat, base, { matrix: m });
 }
 // Entablature (architrave/frieze/cornice) as a ring around a rectangle w x d at height y.
