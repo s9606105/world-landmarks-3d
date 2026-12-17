@@ -307,7 +307,8 @@ export function wallWithOpenings(w, h, depth, openings = []) {
   const s = new THREE.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(w / 2, h); s.lineTo(-w / 2, h); s.lineTo(-w / 2, 0);
   for (const o of openings) {
     const p = new THREE.Path(); const x0 = o.x - o.w / 2, x1 = o.x + o.w / 2, y0 = o.y ?? 0, y1 = y0 + o.h;
-    if (o.arch) { const r = o.w / 2; p.moveTo(x0, y0); p.lineTo(x1, y0); p.lineTo(x1, y1 - r); p.absarc(o.x, y1 - r, r, 0, Math.PI, false); p.lineTo(x0, y0); }
+    if (o.pointed) { const r = o.w * (o.pointed === true ? 0.82 : o.pointed); const ys = y1 - Math.sqrt(r * r - (r - o.w / 2) ** 2); const a1 = Math.acos((r - o.w / 2) / r); p.moveTo(x0, y0); p.lineTo(x1, y0); p.lineTo(x1, ys); p.absarc(x1 - r, ys, r, 0, a1, false); p.absarc(x0 + r, ys, r, Math.PI - a1, Math.PI, false); p.lineTo(x0, y0); }
+    else if (o.arch) { const r = o.w / 2; p.moveTo(x0, y0); p.lineTo(x1, y0); p.lineTo(x1, y1 - r); p.absarc(o.x, y1 - r, r, 0, Math.PI, false); p.lineTo(x0, y0); }
     else { p.moveTo(x0, y0); p.lineTo(x1, y0); p.lineTo(x1, y1); p.lineTo(x0, y1); p.lineTo(x0, y0); }
     s.holes.push(p);
   }
