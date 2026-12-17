@@ -82,7 +82,7 @@ export class Engine {
     const isMobile = matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 600;
     const q = this.q = QUALITY[name === 'auto' ? (isMobile ? 'high' : 'ultra') : name];
     setTexSize(q.tex);
-    this.gtao.enabled = q.ao; this.bloom.enabled = q.bloom; this.smaa.enabled = q.smaa;
+    this.gtao.enabled = q.ao; this.bloom.enabled = q.bloom && (this.night || 0) > 0.25; this.smaa.enabled = q.smaa;
     this.sun.shadow.mapSize.set(q.shadow, q.shadow); if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; }
     this.resize();
   }
@@ -92,7 +92,7 @@ export class Engine {
     const f = this.fps; f.frames++; f.t += dt;
     if (f.t > 2) { f.value = f.frames / f.t; f.frames = 0; f.t = 0;
       const order = ['ultra', 'high', 'medium', 'low']; const i = order.indexOf(Object.keys(QUALITY).find(k => QUALITY[k] === this.q));
-      if (f.value < 24 && i < 3) { const nq = QUALITY[order[i + 1]]; this.q = nq; this.gtao.enabled = nq.ao; this.bloom.enabled = nq.bloom; this.smaa.enabled = nq.smaa; this.resize(); this.onQualityAuto?.(order[i + 1]); }
+      if (f.value < 24 && i < 3) { const nq = QUALITY[order[i + 1]]; this.q = nq; this.gtao.enabled = nq.ao; this.bloom.enabled = nq.bloom && (this.night || 0) > 0.25; this.smaa.enabled = nq.smaa; this.resize(); this.onQualityAuto?.(order[i + 1]); }
     }
   }
 
@@ -134,6 +134,8 @@ export class Engine {
     this.scene.fog.color.copy(fogDay).lerp(fogDusk, dusk * (1 - night)).lerp(fogNight, night);
     this.stars.material.opacity = night;
     this.renderer.toneMappingExposure = 0.72 + night * 0.35;
+    // day: bloom off (the HDR sun disk smears a white veil over wide views); night: glow on lit windows
+    this.bloom.enabled = !!this.q?.bloom && night > 0.25;
     this.bloom.threshold = night > 0.5 ? 0.85 : 6.0; this.bloom.strength = night > 0.5 ? 0.7 : 0.18; this.bloom.radius = 0.55;
     for (const m of this.nightMats) m.mat.emissiveIntensity = m.base * Math.max(night, m.dayGlow || 0);
     if (this.water) { this.water.material.uniforms.sunDirection.value.copy(dir); this.water.material.uniforms.sunColor.value.copy(this.sun.color).multiplyScalar(Math.max(0.05, 1 - night)); }
@@ -177,7 +179,7 @@ export class Engine {
     const R = Math.max(fsize.x, fsize.y, fsize.z) * 0.6;
     this.current = { ...result, radius: result.shadowRadius || Math.max(size.x, size.z, size.y) * 0.6, center: result.shadowCenter || new THREE.Vector3(center.x, 0, center.z), viewR: R };
     // ground
-    const gr = result.ground ?? { kind: 'grass' };
+    const gr = 'ground' in result ? result.ground : { kind: 'grass' };
     if (gr && gr.kind) {
       const S = gr.size || Math.max(R * 40, 3000);
       const t = natural(gr.kind, gr.opts);
@@ -191,6 +193,7 @@ export class Engine {
     this.scene.fog.density = result.fogDensity ?? (1.6 / (R * 45));
     // camera
     const cv = result.camera || {};
+    this.camera.fov = cv.fov || (innerWidth < innerHeight ? 55 : 42); this.camera.updateProjectionMatrix();
     const dist = cv.dist || R * 2.6; const el = THREE.MathUtils.degToRad(cv.el ?? 18); const az = THREE.MathUtils.degToRad(cv.az ?? 35);
     const target = cv.target ? new THREE.Vector3(...cv.target) : new THREE.Vector3(fcenter.x, fsize.y * 0.38, fcenter.z);
     this.home = { target: target.clone(), pos: target.clone().add(new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(dist)) };
@@ -204,10 +207,10 @@ export class Engine {
   }
   resetView() { if (!this.home) return; this.camera.position.copy(this.home.pos); this.controls.target.copy(this.home.target); this.controls.update(); }
 
-  addWater({ size = 20000, y = 0, color = 0x1d3a4a, distortion = 2.5 }) {
+  addWater({ size = 20000, y = 0, x = 0, z = 0, color = 0x1d3a4a, distortion = 2.5 }) {
     const geo = new THREE.PlaneGeometry(size, size);
     const w = new Water(geo, { textureWidth: this.q.water, textureHeight: this.q.water, waterNormals: waterNormals(), sunDirection: new THREE.Vector3(0, 1, 0), sunColor: 0xffffff, waterColor: color, distortionScale: distortion, fog: true });
-    w.rotation.x = -Math.PI / 2; w.position.y = y; w.material.uniforms.size.value = 1.2; w.receiveShadow = true;
+    w.rotation.x = -Math.PI / 2; w.position.set(x, y, z); w.material.uniforms.size.value = 1.2; w.receiveShadow = true;
     this.water = w; this.scene.add(w);
   }
 

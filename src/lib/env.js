@@ -153,3 +153,19 @@ export function coneHeight({ h, r, craterR = 0, craterDepth = 0, noise = 0.05, p
     return y;
   };
 }
+
+// Polar-grid terrain: ring radii grow quadratically so detail concentrates near the centre (mountains).
+export function radialTerrain({ rMax = 20000, rings = 220, segs = 360, heightFn, layers = {}, power = 2, center = [0, 0] }) {
+  const pos = [], idx = [];
+  pos.push(center[0], heightFn(center[0], center[1]), center[1]);
+  for (let i = 1; i <= rings; i++) {
+    const r = rMax * Math.pow(i / rings, power);
+    for (let j = 0; j < segs; j++) { const a = j / segs * Math.PI * 2; const x = center[0] + Math.cos(a) * r, z = center[1] + Math.sin(a) * r; pos.push(x, heightFn(x, z), z); }
+  }
+  for (let j = 0; j < segs; j++) idx.push(0, 1 + (j + 1) % segs, 1 + j);
+  for (let i = 1; i < rings; i++) { const a0 = 1 + (i - 1) * segs, b0 = 1 + i * segs; for (let j = 0; j < segs; j++) { const j1 = (j + 1) % segs; idx.push(a0 + j, a0 + j1, b0 + j, a0 + j1, b0 + j1, b0 + j); } }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  const n = geo.attributes.normal; let s = 0; for (let i = 0; i < n.count; i++) s += n.getY(i); if (s < 0) { const ix = geo.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } geo.computeVertexNormals(); }
+  const uv = new Float32Array(pos.length / 3 * 2); for (let i = 0; i < pos.length / 3; i++) { uv[i * 2] = pos[i * 3]; uv[i * 2 + 1] = pos[i * 3 + 2]; } geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  const mesh = new THREE.Mesh(geo, terrainMaterial(layers)); mesh.receiveShadow = true; mesh.castShadow = true; return mesh;
+}
