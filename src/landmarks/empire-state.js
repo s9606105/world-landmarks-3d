@@ -44,5 +44,5 @@ export async function build() {
   b.finish({ group: g });
   // Midtown Manhattan grid (blocks 80 x 240 m, avenues 30 m, streets 18 m)
   g.add(city({ rInner: 90, rOuter: 2400, block: 62, street: 18, seed: 81, hMin: 20, hMax: 85, tallChance: 0.1, tallMax: 240, density: 0.9, exclude: (x, z) => Math.abs(x) < 75 && Math.abs(z) < 40 }));
-  return { group: g, ground: { kind: 'gravel', tint: '#8a8a88' }, camera: { dist: 900, el: 16, az: 35, target: [0, 220, 0], max: 7000 }, focus: new THREE.Box3(new THREE.Vector3(-65, 0, -31), new THREE.Vector3(65, 443, 31)), shadowRadius: 500, fogDensity: 1 / 5500, personAt: [0, 0, 34] };
+  return { group: g, ground: { kind: 'asphalt' }, camera: { dist: 900, el: 16, az: 35, target: [0, 220, 0], max: 7000 }, focus: new THREE.Box3(new THREE.Vector3(-65, 0, -31), new THREE.Vector3(65, 443, 31)), shadowRadius: 500, fogDensity: 1 / 5500, personAt: [0, 0, 34] };
 }

@@ -44,3 +44,25 @@ export function diagrid(b, { levels, ringAt, mat, w = 0.8, verticalW = 1.6, ever
   }
   b.inst(mat, unitBox(), ms);
 }
+
+// Generic 4-corner lattice column: cornersAt(y) → 4 Vector3-like [x,z] (counter-clockwise). Bracing on all 4 faces.
+export function quadLattice(b, { levels, cornersAt, mat, legW = () => 1, braceW = () => 0.4, panelsAt = () => 1, horizontals = true }) {
+  const ms = [];
+  const pts = (y) => cornersAt(y).map(([x, z]) => V(x, y, z));
+  for (let k = 0; k < levels.length - 1; k++) {
+    const ya = levels[k], yb = levels[k + 1], ym = (ya + yb) / 2; const A = pts(ya), B = pts(yb);
+    const lw = legW(ym), bw = braceW(ym);
+    for (let i = 0; i < 4; i++) {
+      ms.push(beamMatrix(A[i], B[i], lw, lw));
+      const a0 = A[i], a1 = A[(i + 1) % 4], b0 = B[i], b1 = B[(i + 1) % 4];
+      const n = Math.max(1, panelsAt(ym, a0.distanceTo(a1)));
+      for (let j = 0; j < n; j++) {
+        const pa = a0.clone().lerp(a1, j / n), pa2 = a0.clone().lerp(a1, (j + 1) / n), pb = b0.clone().lerp(b1, j / n), pb2 = b0.clone().lerp(b1, (j + 1) / n);
+        ms.push(beamMatrix(pa, pb2, bw, bw), beamMatrix(pa2, pb, bw, bw));
+        if (j > 0) ms.push(beamMatrix(pa, pb, bw * 1.2, bw * 1.2));
+      }
+      if (horizontals) ms.push(beamMatrix(b0, b1, bw * 1.3, bw * 1.3));
+    }
+  }
+  b.inst(mat, unitBox(), ms);
+}

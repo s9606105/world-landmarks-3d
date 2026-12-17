@@ -97,6 +97,8 @@ export function natural(kind, opts = {}) {
     snow: { c0: '#e9eef5', c1: '#ffffff', c2: '#cdd8e6', phys: 20, rough: 0.6, freq: 5, detail: 0.2 },
     dirt: { c0: '#7a6046', c1: '#8f7354', c2: '#5e4834', phys: 6, rough: 0.97, freq: 7, detail: 0.4 },
     forest: { c0: '#2c4a22', c1: '#3e5f2b', c2: '#253a1c', phys: 25, rough: 0.97, freq: 6, detail: 0.5 },
+    paving: { c0: '#7a756c', c1: '#8a847a', c2: '#615d57', phys: 3, rough: 0.9, freq: 28, detail: 0.6 },
+    asphalt: { c0: '#4b4b4c', c1: '#57585a', c2: '#3e3e40', phys: 6, rough: 0.92, freq: 20, detail: 0.35 },
     gravel: { c0: '#a29a8c', c1: '#bdb5a6', c2: '#857d70', phys: 4, rough: 0.95, freq: 24, detail: 0.7 },
   };
   const p = { ...presets[kind], ...opts };
