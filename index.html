@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>世界景點 3D｜World Landmarks 3D</title>
+<meta name="description" content="用程式碼重建的世界著名景點 3D 模型，依國家瀏覽。" />
+<meta name="theme-color" content="#0d1420" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><path d='M32 4 L36 60 L28 60 Z' fill='%23e8b04a'/><circle cx='32' cy='32' r='28' fill='none' stroke='%237fb4e8' stroke-width='4'/></svg>" />
+<link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+<div id="view"></div>
+
+<header class="panel top">
+  <div class="brand"><span class="logo">◎</span><div><b>世界景點 3D</b><small>World Landmarks 3D</small></div></div>
+  <div class="pickers">
+    <label class="sel"><span>國家</span><select id="country" aria-label="國家"></select></label>
+    <label class="sel"><span>景點</span><select id="landmark" aria-label="景點"></select></label>
+    <div class="nav"><button id="prev" title="上一個" aria-label="上一個">‹</button><button id="next" title="下一個" aria-label="下一個">›</button></div>
+  </div>
+</header>
+
+<nav id="list" class="panel list" aria-label="本國景點"></nav>
+
+<section id="info" class="panel info">
+  <button id="infoToggle" class="info-toggle" aria-expanded="true" aria-label="收合資訊">▾</button>
+  <div class="info-head"><h1 id="name"></h1><p id="ename"></p></div>
+  <div class="info-body">
+    <dl class="meta"><div><dt>地點</dt><dd id="city"></dd></div><div><dt>完工</dt><dd id="year"></dd></div><div><dt>高度</dt><dd id="height"></dd></div></dl>
+    <p id="desc"></p>
+    <ul id="facts"></ul>
+    <p class="note">建模依據公開資料的真實尺寸，全部幾何與材質由程式產生。</p>
+  </div>
+</section>
+
+<section class="panel controls">
+  <div class="time"><span id="timeIcon">☀</span><input id="time" type="range" min="4.5" max="23.5" step="0.05" value="15.5" aria-label="時間" /><output id="timeOut">15:30</output></div>
+  <div class="buttons">
+    <button id="rotate" aria-pressed="false" title="自動旋轉">⟳<span>旋轉</span></button>
+    <button id="person" aria-pressed="false" title="顯示 1.75 m 人物比例">🧍<span>比例</span></button>
+    <button id="reset" title="重設視角">⌂<span>視角</span></button>
+    <button id="shot" title="截圖">📷<span>截圖</span></button>
+    <button id="full" title="全螢幕">⛶<span>全螢幕</span></button>
+    <label class="q"><select id="quality" aria-label="畫質"><option value="auto">畫質：自動</option><option value="ultra">極致</option><option value="high">高</option><option value="medium">中</option><option value="low">低</option></select></label>
+  </div>
+</section>
+
+<div id="loading" class="loading"><div class="spinner"></div><p id="loadingText">建模中…</p></div>
+<div id="toast" class="toast" role="status"></div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
