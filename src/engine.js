@@ -211,10 +211,10 @@ export class Engine {
   }
   resetView() { if (!this.home) return; this.camera.position.copy(this.home.pos); this.controls.target.copy(this.home.target); this.controls.update(); }
 
-  addWater({ size = 20000, sizeZ = null, y = 0, x = 0, z = 0, color = 0x1d3a4a, distortion = 2.5 }) {
+  addWater({ size = 20000, sizeZ = null, y = 0, x = 0, z = 0, color = 0x1d3a4a, distortion = 2.5, wave = 1.2 }) {
     const geo = new THREE.PlaneGeometry(size, sizeZ ?? size);
     const w = new Water(geo, { textureWidth: this.q.water, textureHeight: this.q.water, waterNormals: waterNormals(), sunDirection: new THREE.Vector3(0, 1, 0), sunColor: 0xffffff, waterColor: color, distortionScale: distortion, fog: true });
-    w.rotation.x = -Math.PI / 2; w.position.set(x, y, z); w.material.uniforms.size.value = 1.2; w.receiveShadow = true;
+    w.rotation.x = -Math.PI / 2; w.position.set(x, y, z); w.material.uniforms.size.value = wave; w.receiveShadow = true;
     this.water = w; this.scene.add(w);
   }
 
