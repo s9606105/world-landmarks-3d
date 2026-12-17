@@ -6,7 +6,7 @@ import * as T from './tex.js';
 import { rng, fbm2 } from './noise.js';
 
 // Procedural city: buildings between rInner and rOuter on a street grid, skipping `exclude(x,z)` areas.
-export function city({ rInner = 150, rOuter = 900, block = 70, street = 22, seed = 1, hMin = 12, hMax = 90, tallChance = 0.08, tallMax = 220, styles = null, exclude = null, groundKind = 'asphalt', density = 0.85, center = [0, 0] } = {}) {
+export function city({ rInner = 150, rOuter = 900, block = 70, street = 22, seed = 1, hMin = 12, hMax = 90, tallChance = 0.08, tallMax = 220, styles = null, exclude = null, groundKind = 'asphalt', density = 0.85, center = [0, 0], groundMask = null } = {}) {
   const R = rng(seed); const b = new Builder();
   const mats = styles || [
     M.curtain({ glass: '#6c8794', spandrel: '#3c4a52', frame: '#b8bcbf', floorH: 3.8, panelW: 1.5, seed: seed + 1 }),
@@ -42,6 +42,20 @@ export function city({ rInner = 150, rOuter = 900, block = 70, street = 22, seed
   // streets
   if (groundKind) {
     const sMat = streetMaterial(pitch, street); const S = rOuter * 2.2;
+    if (groundMask) {
+      // only street tiles where the mask allows (keeps water / hills clear)
+      const pos = [], uvs = [], idx = []; const c = pitch; const m = Math.ceil(rOuter * 1.05 / c);
+      for (let i = -m; i < m; i++) for (let j = -m; j < m; j++) {
+        const x0 = center[0] + (i - 0.5) * c, z0 = center[1] + (j - 0.5) * c;
+        if (Math.hypot(x0 + c / 2 - center[0], z0 + c / 2 - center[1]) > rOuter * 1.05 || !groundMask(x0 + c / 2, z0 + c / 2)) continue;
+        const k = pos.length / 3;
+        for (const [x, z] of [[x0, z0], [x0 + c, z0], [x0 + c, z0 + c], [x0, z0 + c]]) { pos.push(x, 0.03, z); uvs.push(x, -z); }
+        idx.push(k, k + 3, k + 1, k + 1, k + 3, k + 2);
+      }
+      const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setAttribute('normal', new THREE.Float32BufferAttribute(pos.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); geo.setIndex(idx);
+      const mm = new THREE.Mesh(geo, sMat); mm.receiveShadow = true; g.add(mm); return g;
+    }
     const plane = new THREE.PlaneGeometry(S, S); plane.rotateX(-Math.PI / 2);
     const uv = plane.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) - 0.5) * S + center[0], (uv.getY(i) - 0.5) * S - center[1]);
     const m = new THREE.Mesh(plane, sMat); m.position.set(center[0], 0.03, center[1]); m.receiveShadow = true; g.add(m);
