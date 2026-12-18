@@ -14,6 +14,7 @@ on:
         default: true
 permissions:
   contents: write
+  actions: write
 concurrency:
   group: osm-data
   cancel-in-progress: false
@@ -38,3 +39,11 @@ jobs:
           git commit -m "OSM data refresh (© OpenStreetMap contributors, ODbL)"
           git pull --rebase
           git push
+      # Why: a push made with GITHUB_TOKEN never triggers the deploy workflow, and new OSM data changes every
+      # affected scene, so redeploy and re-baseline the screenshots. Floating/overlap/budget checks still gate it.
+      - name: Redeploy with new data
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git log -1 --format=%s | grep -q "OSM data refresh"; then gh workflow run deploy.yml --ref main -f update_baselines=true; else echo "no new data"; fi
