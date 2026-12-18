@@ -9,8 +9,9 @@ import * as THREE from 'three';
 import { Builder, prism, lathe } from '../lib/geo.js';
 import { triPrism } from '../lib/jp.js';
 import * as M from '../lib/mat.js';
-import { trees, scatter, radialTerrain } from '../lib/env.js';
+import { trees, scatter, radialTerrain, radialSurface } from '../lib/env.js';
 import { fbm2, ridged2, rng } from '../lib/noise.js';
+import { loadDEM, blendCore } from '../lib/dem.js';
 
 const rect = (x0, x1, z0, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -184,7 +185,7 @@ export async function build() {
   plat(-12, 2, GZ - 9, GZ + 9, GY + 0.3, 8);
   house(-5, GZ, GY + 0.3, Math.PI / 2, 8.5, 5.5, true, rng(5));
   // main gate & city wall
-  b.box(granite, 2, 4.2, 30, -86, 3, -118 + 15 - 30); b.box(ashlar, 3.2, 3.6, 1.0, -68, 3, -118.5); b.box(dark, 1.6, 2.8, 1.1, -68, 3, -118.5);
+  b.box(ashlar, 3.2, 3.6, 1.0, -68, 3, -118.5); b.box(dark, 1.6, 2.8, 1.1, -68, 3, -118.5);
   // llamas grazing on the terraces
   const llama = (x, z, y, ry, col) => {
     const m = M.plain(col, { roughness: 0.95 });
@@ -195,7 +196,6 @@ export async function build() {
   for (let i = 0; i < 16; i++) { const z = -240 + LR() * 110, x = 8 + LR() * 50, yk = LV.find(v => v <= agri(x, z) + 1e-6) ?? 0; llama(x, z, yk, LR() * 6, LR() < 0.6 ? 0xf2ede2 : 0x8a6540); }
   for (let i = 0; i < 6; i++) llama(-20 + LR() * 36, -10 + LR() * 100, i < 3 ? -4 : -6, LR() * 6, LR() < 0.5 ? 0xf2ede2 : 0x5a3f2a);
 
-  b.finish({ group: g });
 
   // ---------- terrain ----------
   const inAgri = (x, z) => z > AGRI.z0 - 2 && z < AGRI.z1 + 2 && x < AGRI.xE + 2 && x > AGRI.xW - 2 && (x > -0.5 || x < -9.5);
@@ -210,11 +210,27 @@ export async function build() {
     for (const [x0, x1, z0, z1, top] of platforms) if (x > x0 - 2 && x < x1 + 2 && z > z0 - 2 && z < z1 + 2) y = Math.min(y, top - 3);
     return y;
   };
-  const land = radialTerrain({ rMax: 16000, rings: 340, segs: 420, power: 2.45, center: [0, -60], heightFn: heightAt, layers: { low: 'forest', mid: 'grass', rockSlope: 0.55, lowScale: 2, midScale: 1.5 } });
+  // beyond the modelled gorge the ridges are the real ones (Terrarium DEM, plaza = 2,430 m); the real valley floor
+  // below the river's level reads as the Urubamba under the water plane
+  const dem = await loadDEM('machu-picchu');
+  const landAt = dem ? blendCore(heightAt, (x, z) => Math.max(dem.height(x, z), 1966), { r0: 1150, r1: 2600, cz: -60, datum: 2430 }) : heightAt;
+  // city wall south of the main gate: it runs down the slope into the dry moat, so build it as 3 m stepped
+  // segments seated on the terrain (one 30 m box hovered up to 30 m over the falling ground)
+  for (let z = -148; z < -118; z += 3) {
+    let lo = Infinity, hi = -Infinity; for (const [dx, dz] of [[-1, 0], [1, 0], [-1, 3], [1, 3], [0, 1.5]]) { const y = landAt(-86 + dx, z + dz); lo = Math.min(lo, y); hi = Math.max(hi, y); }
+    const top = Math.min(7.2, hi + 4.2), bot = lo - 0.8; if (top - bot > 0.5) b.box(granite, 2, top - bot, 3.05, -86, bot, z + 1.5);
+  }
+  b.finish({ group: g });
+  const TERRAIN = { rMax: 16000, rings: 340, segs: 420, power: 2.45, center: [0, -60], heightFn: landAt };
+  const land = radialTerrain({ ...TERRAIN, layers: { low: 'forest', mid: 'grass', rockSlope: 0.55, lowScale: 2, midScale: 1.5 } });
   land.material.color.set(0x8fa07c); g.add(land);
   const notSite = (x, z) => !(x > -125 && x < 122 && z > -320 && z < 220);
-  const slopeTrees = scatter(6200, { r0: 110, r1: 1600, cx: 0, cz: 0, seed: 21, heightAt,
-    test: (x, z) => { if (!notSite(x, z) || distRiver(x, z) < 34) return false; const y = heightAt(x, z), dx = heightAt(x + 8, z) - y, dz = heightAt(x, z + 8) - y; return Math.hypot(dx, dz) / 8 < 1.9; } });
+  const slopeTrees = scatter(6200, { r0: 110, r1: 1600, cx: 0, cz: 0, seed: 21, heightAt: landAt,
+    test: (x, z) => { if (!notSite(x, z) || distRiver(x, z) < 34 || landAt(x, z) < -455) return false; const y = landAt(x, z), dx = landAt(x + 8, z) - y, dz = landAt(x, z + 8) - y; return Math.hypot(dx, dz) / 8 < 1.9; } });
+  // Edge case: the terrain mesh is linear between samples ~8-15 m apart, so on convex DEM ridges it sits below
+  // landAt(); seat each trunk on the drawn surface (and never above landAt) so no tree hovers.
+  const surf = radialSurface(TERRAIN);
+  for (const p of slopeTrees) p[1] = Math.min(p[1], surf(p[0], p[2])) - 0.4;
   g.add(trees(slopeTrees.slice(0, 4200), { kind: 'broadleaf', scale: 2.0, seed: 22, color: 0x3f6a2e }));
   g.add(trees(slopeTrees.slice(4200), { kind: 'broadleaf', scale: 2.6, seed: 23, color: 0x2f5426 }));
   return {

@@ -240,8 +240,8 @@ export class Engine {
   }
 
   frame() {
-    if (this.paused) return;
-    this.clock.update(); const dt = Math.min(0.1, this.clock.getDelta()); const t = this.clock.getElapsed();
+    if (this.paused || this.suspended) return; // suspended: the map view is showing, so the 3D scene costs nothing
+    this.clock.update(); const dt = Math.min(0.1, this.clock.getDelta()); const t = this.fixedTime ?? this.clock.getElapsed(); // fixedTime: QA screenshots stay comparable
     this.controls.update();
     // dynamic clip planes for scenes from 10 m to 40 km
     const d = this.camera.position.distanceTo(this.controls.target);

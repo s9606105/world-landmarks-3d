@@ -41,7 +41,9 @@ export async function build() {
   const tW = pav(11.5, 12, 12, true);
   // Wenchang Pavilion has a third tier: small square storey with a pyramidal roof
   { const y3 = tW - 1.9; b.box(P.red, 5.2, 3.0, 5.2, 11.5, y3, 2); b.box(P.beam, 5.8, 0.6, 5.8, 11.5, y3 + 3.0, 2);
-    hipRoof(b, { w: 5.2, d: 5.2, y: y3 + 3.6, h: 2.8, over: 1.6, up: 0.9, out: 0.4, pow: 1.7, mats: { roof: P.roof, under: P.under, fascia: P.fascia, ridge: P.ridge, wall: P.red }, gableEnds: false, ridgeFrac: 0.05 });
+    // hipRoof builds around the origin, so shift its geometry onto the pavilion (it used to float at x = 0)
+    const at = { add: (m, geo, o) => b.add(m, geo.translate(11.5, 0, 2), o) };
+    hipRoof(at, { w: 5.2, d: 5.2, y: y3 + 3.6, h: 2.8, over: 1.6, up: 0.9, out: 0.4, pow: 1.7, mats: { roof: P.roof, under: P.under, fascia: P.fascia, ridge: P.ridge, wall: P.red }, gableEnds: false, ridgeFrac: 0.05 });
     b.add(P.gilt, new THREE.SphereGeometry(0.5, 12, 8).translate(11.5, y3 + 6.3, 2)); }
   // ---- front garden: nine bixi steles in a row, banyans, ponds
   const stoneT = M.stone({ color: '#6f6a62', seed: 35 });

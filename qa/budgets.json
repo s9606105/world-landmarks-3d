@@ -1,0 +1,6 @@
+{
+  "desktop": { "calls": 800, "tris": 6500000 },
+  "phone": { "calls": 720, "tris": 6500000 },
+  "screenshotMaxDiff": 0.04,
+  "overrides": {}
+}

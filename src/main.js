@@ -3,13 +3,17 @@ import { Engine } from './engine.js';
 import { COUNTRIES, available, loaders } from './data/landmarks.js';
 import { person } from './lib/env.js';
 import { nightList } from './lib/mat.js';
+import GEO from './data/geo.json';
+import { loadOSM, prepare as prepareOSM, osmLayer } from './lib/osm.js';
 
 const $ = (id) => document.getElementById(id);
 const view = $('view');
 let engine;
 try { engine = new Engine(view); } catch (e) { document.body.insertAdjacentHTML('beforeend', '<p style="position:fixed;inset:40% 10%;text-align:center">這個瀏覽器無法啟用 WebGL，請改用最新版 Chrome、Safari 或 Edge。</p>'); throw e; }
-window.__engine = engine;
-engine.setQuality('auto');
+window.__engine = engine; window.__THREE = THREE; // test hooks (headless checks)
+// ?qa: CI checks (scripts/qa.mjs) need a fixed quality tier and frozen sky/water animation so runs are comparable
+const QA = /[?&]qa\b/.test(location.search);
+if (QA) { engine.fixedTime = 0; engine.setQuality(innerWidth < 760 ? 'high' : 'ultra'); } else engine.setQuality('auto');
 
 const list = available();
 const byCountry = {}; for (const l of list) (byCountry[l.c] ||= []).push(l);
@@ -25,10 +29,12 @@ function fillLandmarks(c, selectedId) {
   if (selectedId) selL.value = selectedId;
   $('list').innerHTML = ls.map(l => `<button data-id="${l.id}" aria-current="${l.id === selectedId}"><span>${c === 'ALL' ? COUNTRIES[l.c].flag + ' ' : ''}${l.zh}</span><small>${l.h}</small></button>`).join('');
 }
-selC.addEventListener('change', () => { const ls = landmarksFor(selC.value); go(selC.value, ls[0].id); });
-selL.addEventListener('change', () => go(selC.value, selL.value));
-$('list').addEventListener('click', (e) => { const b = e.target.closest('button[data-id]'); if (b) go(selC.value, b.dataset.id); });
-function step(d) { const ls = landmarksFor(selC.value); const i = ls.findIndex(l => l.id === selL.value); const n = ls[(i + d + ls.length) % ls.length]; go(selC.value, n.id); }
+// In map mode a pick flies there first; in scene mode it swaps the scene directly.
+const pick = (country, id) => (mode === 'map' ? enterFromMap(id) : go(country, id));
+selC.addEventListener('change', () => { if (mode === 'map') { fillLandmarks(selC.value, null); mapView?.fitCountry(selC.value); history.replaceState(null, '', '#/'); return; } const ls = landmarksFor(selC.value); go(selC.value, ls[0].id); });
+selL.addEventListener('change', () => pick(selC.value, selL.value));
+$('list').addEventListener('click', (e) => { const b = e.target.closest('button[data-id]'); if (b) pick(selC.value, b.dataset.id); });
+function step(d) { const ls = landmarksFor(selC.value); const i = ls.findIndex(l => l.id === selL.value); const n = ls[(i + d + ls.length) % ls.length]; pick(selC.value, n.id); }
 $('prev').onclick = () => step(-1); $('next').onclick = () => step(1);
 addEventListener('keydown', (e) => { if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return; if (e.key === 'ArrowRight') step(1); if (e.key === 'ArrowLeft') step(-1); });
 
@@ -70,11 +76,18 @@ async function go(country, id, push = true) {
   $('loadingText').textContent = `建模中：${l.zh}…`; $('loading').classList.add('show'); engine.loading = true;
   await new Promise(r => requestAnimationFrame(() => setTimeout(r, 30)));
   try {
-    const mod = await loaders[l.id]();
+    const cfg = GEO[l.id] || {}; const useOSM = cfg.osm !== false && !/[?&]osm=0/.test(location.search);
+    const [mod, osm] = await Promise.all([loaders[l.id](), useOSM ? loadOSM(l.id) : null]);
     if (my !== token) return;
     engine.clear();
-    const res = await mod.build({ THREE, engine, quality: engine.q });
+    prepareOSM(osm, cfg); // city() leaves the OSM zone empty during this build
+    let res;
+    try { res = await mod.build({ THREE, engine, quality: engine.q }); } finally { prepareOSM(null, cfg); }
     if (my !== token) { disposeGroup(res.group); return; }
+    // real surroundings from OpenStreetMap, placed around what the scene already has
+    let osmStats = null;
+    if (osm) { try { const L = osmLayer({ data: osm, cfg, country: l.c, result: res, renderer: engine.renderer }); if (L) { res.group.add(L.group); osmStats = L.stats; } } catch (e) { console.error('osm layer', e); } }
+    window.__osm = osmStats; const usesDem = !!cfg.dem; $('attrOsm').hidden = !osmStats; $('attrDem').hidden = !usesDem; $('osmAttr').hidden = !osmStats && !usesDem;
     engine.mount(res);
     for (const n of nightList(res.group)) engine.registerNight(n.mat, n.base, n.dayGlow);
     engine.setTime(engine.time);
@@ -84,10 +97,42 @@ async function go(country, id, push = true) {
 }
 function disposeGroup(g) { g.traverse(o => { o.geometry?.dispose(); }); }
 
+// ---------- map home ----------
+// mode 'map': MapLibre globe with pins (three.js suspended); mode 'scene': the 3D landmark (map hidden, not rendering).
+let mode = 'scene', mapView = null, mapReady = null;
+function ensureMap() {
+  if (!mapReady) mapReady = import('./map.js').then(({ createMap }) => createMap($('map'), { landmarks: list, geo: GEO, countries: COUNTRIES, onPick: (id) => enterFromMap(id), onFail: toast }))
+    .then((m) => (mapView = m)).catch((e) => { console.error(e); toast('地圖載入失敗，可用景點清單進入 3D 場景。'); return null; });
+  return mapReady;
+}
+function setMode(m) {
+  mode = m; document.body.classList.toggle('mode-map', m === 'map');
+  engine.suspended = m === 'map';
+  if (m === 'map') requestAnimationFrame(() => mapView?.resize());
+}
+async function showMap(fromId) {
+  setMode('map'); history.replaceState(null, '', '#/');
+  document.title = '世界景點 3D｜World Landmarks 3D';
+  fillLandmarks(selC.value, null);
+  const mv = await ensureMap(); if (!mv || mode !== 'map') return;
+  mv.select(fromId || null); mv.resize();
+  if (fromId) await mv.flyOut(fromId);
+}
+let flying = 0;
+async function enterFromMap(id) {
+  const l = list.find(x => x.id === id); if (!l) return;
+  const my = ++flying; loaders[id]().catch(() => {}); // start downloading the scene module while the camera flies
+  const mv = await ensureMap();
+  if (mv && GEO[id]) { mv.select(id); await mv.flyIn(id); }
+  if (my !== flying || mode !== 'map') return;
+  setMode('scene'); go(selC.value === 'ALL' ? 'ALL' : l.c, id);
+}
+$('toMap').onclick = () => showMap(selL.value);
+
 function fromHash() {
   const m = location.hash.match(/^#\/([a-z]+)\/([a-z0-9-]+)/);
-  if (m && list.some(l => l.id === m[2])) return go(m[1].toUpperCase(), m[2], false);
-  go('TW', list.find(l => l.c === 'TW')?.id || list[0].id);
+  if (m && list.some(l => l.id === m[2])) { setMode('scene'); return go(m[1].toUpperCase(), m[2], false); }
+  showMap(null);
 }
 addEventListener('hashchange', fromHash);
 fromHash();

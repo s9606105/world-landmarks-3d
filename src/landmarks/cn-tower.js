@@ -79,7 +79,8 @@ export async function build() {
   // ---------- broadcast antenna (102 m) ----------
   const ant = [[3.4, 457], [3.2, 470], [2.9, 471], [2.9, 490], [2.4, 491], [2.4, 512], [1.8, 513], [1.8, 532], [1.2, 533], [1.1, 548], [0.6, 551], [0.3, 553.3], [0, 553.3]];
   P(ant, steel);
-  for (const y of [470, 490, 512, 532]) for (let k = 0; k < 4; k++) { const a = k / 4 * Math.PI * 2 + 0.3; b.add(red, new THREE.SphereGeometry(0.35, 6, 4).translate(Math.cos(a) * 3.1, y + 1, Math.sin(a) * 3.1), { uv: 'keep' }); }
+  // beacons sit on the antenna skin just above each step (radius of the section they are on + 0.25)
+  for (const [y, rr] of [[470, 3.15], [490, 2.65], [512, 2.05], [532, 1.45]]) for (let k = 0; k < 4; k++) { const a = k / 4 * Math.PI * 2 + 0.3; b.add(red, new THREE.SphereGeometry(0.35, 6, 4).translate(Math.cos(a) * rr, y + 1, Math.sin(a) * rr), { uv: 'keep' }); }
   b.add(red, new THREE.SphereGeometry(0.5, 8, 6).translate(0, 553.6, 0), { uv: 'keep' });
 
   // ---------- Rogers Centre ----------

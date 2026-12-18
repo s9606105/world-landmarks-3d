@@ -8,6 +8,10 @@ on:
         description: 'Landmark ids (space separated); empty = all'
         required: false
         default: ''
+      missing:
+        description: 'Only landmarks without baked data yet (resume after a timeout)'
+        type: boolean
+        default: true
 permissions:
   contents: write
 concurrency:
@@ -16,14 +20,14 @@ concurrency:
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Fetch from Overpass
-        run: node scripts/fetch-osm.mjs ${{ github.event.inputs.ids }}
+        run: node scripts/fetch-osm.mjs ${{ github.event.inputs.missing == 'true' && '--missing' || '' }} ${{ github.event.inputs.ids }}
       - name: Commit data
         if: always()
         run: |

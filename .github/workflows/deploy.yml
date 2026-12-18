@@ -1,10 +1,17 @@
 name: Deploy to GitHub Pages
+# build → quality gate (6 parallel shards) → deploy. A failing shard blocks the deploy, so the live site keeps the
+# last good build. Run manually with "update_baselines" to accept the current screenshots as the new baselines.
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      update_baselines:
+        description: 'Write the screenshots of this run as the new baselines (commits qa/baseline)'
+        type: boolean
+        default: false
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 concurrency:
@@ -21,12 +28,74 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: dist
+          retention-days: 3
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
-  deploy:
+
+  qa:
     needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: dist
+      - name: Serve the build
+        run: |
+          (npx vite preview --port 4173 --strictPort > preview.log 2>&1 &)
+          for i in $(seq 1 30); do curl -sf http://localhost:4173/ > /dev/null && exit 0; sleep 1; done
+          cat preview.log; exit 1
+      - name: Quality gate (errors, floating parts, OSM overlap/float/sink, budgets, screenshots)
+        run: node scripts/qa.mjs --shard ${{ matrix.shard }}/6 --out qa-out ${{ github.event.inputs.update_baselines == 'true' && '--update' || '' }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-${{ matrix.shard }}
+          path: qa-out
+          retention-days: 7
+
+  baselines:
+    needs: qa
+    if: github.event.inputs.update_baselines == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: qa-*
+          path: qa-all
+      - name: Commit new baselines
+        run: |
+          mkdir -p qa/baseline
+          for d in qa-all/*; do cp -r "$d"/desktop "$d"/phone qa/baseline/ 2>/dev/null || true; done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add qa/baseline
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "QA: update screenshot baselines [skip ci]"
+          git pull --rebase
+          git push
+
+  deploy:
+    needs: [build, qa]
     runs-on: ubuntu-latest
     environment:
       name: github-pages

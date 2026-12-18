@@ -59,7 +59,10 @@ export async function build() {
   b.box(st2, W + 0.6, 1.0, W + 0.6, 0, 72, 0);
   // cast-iron spire (four-sided, steep, concave), with two tiers of gilded dormers
   b.add(iron, lathe([[7.2, 73], [6.4, 76], [4.6, 80], [2.6, 84.5], [1.8, 86.5]], 4, Math.PI / 4), { uv: 'keep' });
-  for (const [dir, ry] of FACES) { for (const [y, s] of [[76.5, 1.3], [81.5, 0.9]]) { const dm = lancetAt(s * 1.2, s * 2.6, 0, y, 0, '+z'); onFace(dm, ry, (y < 80 ? 5.6 : 3.7)); b.add(gilt, dm); } }
+  // dormers stand on the sloping spire: front at the roof face where they start, with an iron cheek block behind
+  // filling the wedge up to the roof (the faces sit at r * cos 45deg of the 4-sided lathe above)
+  const spireFace = (y) => { const P = [[73, 7.2], [76, 6.4], [80, 4.6], [84.5, 2.6], [86.5, 1.8]]; for (let i = 1; i < P.length; i++) if (y <= P[i][0]) { const t = (y - P[i - 1][0]) / (P[i][0] - P[i - 1][0]); return (P[i - 1][1] + (P[i][1] - P[i - 1][1]) * t) * Math.SQRT1_2; } return 1.8 * Math.SQRT1_2; };
+  for (const [dir, ry] of FACES) { for (const [y, s] of [[76.5, 1.3], [81.5, 0.9]]) { const f0 = spireFace(y), f1 = spireFace(y + s * 2.6), d = f0 - f1 + 0.3; const dm = lancetAt(s * 1.2, s * 2.6, 0, y, 0, '+z'); onFace(dm, ry, f0 + 0.05); b.add(gilt, dm); b.add(iron, onFace(new THREE.BoxGeometry(s * 1.2, s * 2.6, d).translate(0, y + s * 1.3, -d / 2), ry, f0)); } }
   // Ayrton Light lantern, then the upper spirelet and the cross
   b.add(glass, new THREE.CylinderGeometry(1.4, 1.4, 2.2, 8).translate(0, 87.6, 0)); b.add(gilt, new THREE.CylinderGeometry(1.55, 1.55, 0.25, 8).translate(0, 88.8, 0));
   b.add(iron, new THREE.ConeGeometry(1.5, 5.8, 4).rotateY(Math.PI / 4).translate(0, 91.8, 0));

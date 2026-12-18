@@ -16,9 +16,12 @@
   },
   "homepage": "https://github.com/s9606105/world-landmarks-3d#readme",
   "devDependencies": {
+    "playwright": "^1.57.0",
+    "pngjs": "^7.0.0",
     "vite": "^8.4.4"
   },
   "dependencies": {
+    "maplibre-gl": "^5.24.2",
     "three": "^0.187.0"
   },
   "private": true,

@@ -6,9 +6,10 @@ import * as THREE from 'three';
 import { Builder, wallWithOpenings } from '../lib/geo.js';
 import * as M from '../lib/mat.js';
 import { hipRoof } from '../lib/jp.js';
-import { terrain, trees, scatter } from '../lib/env.js';
+import { terrain, trees, scatter, surfaceHeight } from '../lib/env.js';
 import { fbm2, ridged2 } from '../lib/noise.js';
 import { floodlit } from '../lib/lattice.js';
+import { loadDEM, blendCore } from '../lib/dem.js';
 
 // control points: x (east), z (north), crest height above the pass
 const CP = [[-1150, 420, 150], [-980, 360, 175], [-820, 240, 128], [-660, 220, 96], [-520, 140, 74], [-380, 110, 52], [-250, 40, 26], [-120, 12, 8], [0, 0, 0],
@@ -41,7 +42,11 @@ export async function build() {
     const valley = Math.exp(-(((x + z * 0.25) / 90) ** 2)) * 60 * far;
     return Math.max(ridge, base - valley);
   };
-  const ter = terrain({ size: 4400, seg: 560, heightFn: H, center: [100, -40], layers: { low: 'forest', mid: 'rock', rockSlope: 0.62, lowScale: 1.5 } }); ter.material.color.set(0x8a9878); g.add(ter);
+  // past ~1.5 km from the wall the hills are the real ones around the pass (Terrarium DEM; pass ≈ the geo point)
+  const dem = await loadDEM('great-wall');
+  const HL = dem ? blendCore(H, dem.height, { r0: 1450, r1: 2150, cx: 100, cz: -40, datum: dem.height(0, 0) - H(0, 0) }) : H;
+  const TS = { size: 4400, seg: 560, heightFn: HL, center: [100, -40] }, Hs = surfaceHeight(TS);
+  const ter = terrain({ size: 4400, seg: 560, heightFn: HL, center: [100, -40], layers: { low: 'forest', mid: 'rock', rockSlope: 0.62, lowScale: 1.5 } }); ter.material.color.set(0x8a9878); g.add(ter);
 
   const b = new Builder();
   const stone = M.stone({ color: '#8f897d', seed: 21, weather: 0.25 });
@@ -99,17 +104,18 @@ export async function build() {
   { const i = Math.round(N * 0.49); const m = new THREE.Matrix4().makeBasis(Nn[i], new THREE.Vector3(0, 1, 0), T[i]); m.setPosition(S[i].x, crest[i], S[i].z);
     const gb = new Builder();
     const gate = wallWithOpenings(20, 9, 16, [{ x: 0, w: 5.2, h: 7.2, arch: true }]); gate.rotateY(Math.PI / 2); gate.translate(0, -1, 0); gb.add(stone, gate);
-    gb.box(brick, 20, 1.6, 16, 0, 8, 0);
-    gb.box(dark, 0.2, 7.0, 5.0, 10.0, -1, 0); gb.box(dark, 0.2, 7.0, 5.0, -10.0, -1, 0);
-    gb.box(M.stone({ color: '#d8d0bf', seed: 3 }), 0.15, 1.4, 4.2, 10.05, 6.6, 0); // name tablet
-    for (let j = 0; j < 7; j++) for (const s of [-1, 1]) gb.box(brick, 1.4, 1.6, 1.0, -9 + j * 3, 9.6, s * 7.6);
+    // the gate body is 16 m through (x, across the wall) by 20 m wide (z) after the rotation; keep the top and the doors on it
+    gb.box(brick, 16, 1.6, 20, 0, 8, 0);
+    gb.box(dark, 0.2, 7.0, 5.0, 8.05, -1, 0); gb.box(dark, 0.2, 7.0, 5.0, -8.05, -1, 0);
+    gb.box(M.stone({ color: '#d8d0bf', seed: 3 }), 0.15, 1.4, 4.2, 8.1, 6.6, 0); // name tablet
+    for (let j = 0; j < 7; j++) for (const s of [-1, 1]) gb.box(brick, 1.0, 1.6, 1.4, s * 7.6, 9.6, -9 + j * 3);
     { const sub = gb.finish(); sub.applyMatrix4(m); g.add(sub); } }
 
   b.finish({ group: g });
   // vegetation: dense scrub forest on the slopes, keep the wall clear
   const okTree = (x, z) => near(x, z)[0] > 9;
-  g.add(trees(scatter(5000, { r0: 0, r1: 1500, seed: 61, cx: 100, cz: -40, test: okTree, heightAt: H }), { kind: 'broadleaf', scale: 1.3, color: 0x3f5f28 }));
-  g.add(trees(scatter(1400, { r0: 0, r1: 1500, seed: 62, cx: 100, cz: -40, test: okTree, heightAt: H }), { kind: 'conifer', scale: 0.8 }));
+  g.add(trees(scatter(5000, { r0: 0, r1: 1500, seed: 61, cx: 100, cz: -40, test: okTree, heightAt: (x, z) => Hs(x, z) - 0.2 }), { kind: 'broadleaf', scale: 1.3, color: 0x3f5f28 }));
+  g.add(trees(scatter(1400, { r0: 0, r1: 1500, seed: 62, cx: 100, cz: -40, test: okTree, heightAt: (x, z) => Hs(x, z) - 0.2 }), { kind: 'conifer', scale: 0.8 }));
 
   const tgt = curve.getPointAt(0.62);
   return {

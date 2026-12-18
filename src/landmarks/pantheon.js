@@ -32,7 +32,8 @@ export async function build() {
   const dome = []; const r0 = RO - 0.6 - 7.85, y0 = 30.4 + 7 * 0.9; for (let i = 0; i <= 16; i++) { const t = i / 16; const r = r0 + (4.6 - r0) * t; dome.push([r, y0 + (43.6 - y0) * Math.sin(t * Math.PI / 2)]); }
   dome.push([4.1, 43.6], [4.1, 42.6]);
   b.add(lead, lathe(dome, 96).translate(0, 0, RZ), { uv: 'keep' });
-  b.add(M.plain('#1d1a17'), new THREE.CircleGeometry(4.1, 32).rotateX(-Math.PI / 2).translate(0, 41.5, RZ));
+  const hole = M.plain('#1d1a17'); hole.userData.nofloat = true;
+  b.add(hole, new THREE.CircleGeometry(4.1, 32).rotateX(-Math.PI / 2).translate(0, 41.5, RZ)); // dark disc seen through the oculus (stands in for the interior); tagged so the floating-part check skips it
   // intermediate block (with the upper, "ghost" pediment) and the portico
   b.box(brick, 34, 31, 8, 0, 0, -1); b.box(trav, 35, 1.4, 9, 0, 31, -1);
   pediment(b, trav, { w: 34, h: 6.4, depth: 2, x: 0, y: 32.4, z: 2.2, cornice: 0.6 });

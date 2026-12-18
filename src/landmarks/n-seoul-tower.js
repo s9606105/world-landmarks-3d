@@ -11,6 +11,7 @@ import * as M from '../lib/mat.js';
 import { city, trees, scatter, radialTerrain } from '../lib/env.js';
 import { floodlit } from '../lib/lattice.js';
 import { fbm2, rng } from '../lib/noise.js';
+import { loadDEM, blendCore } from '../lib/dem.js';
 
 const G = (x, z, cx, cz, sx, sz, h) => h * Math.exp(-(((x - cx) / sx) ** 2 + ((z - cz) / sz) ** 2));
 const riverZ = (x) => -2100 + 380 * Math.sin(x / 2600 + 0.6) - 0.06 * x;
@@ -71,7 +72,8 @@ export async function build() {
   // Palgakjeong octagonal pavilion
   { const x = -60, z = 52, y = heightAt(x, z); const wood = M.lacquer('#8a2e24'), roofM = M.roof('#4c4f52', { pitch: 0.3 });
     b.add(stoneM, prism(regPoly(8, 6.5, Math.PI / 8).map(([px, pz]) => [x + px, z + pz]), y - 1, y + 0.8));
-    for (const [px, pz] of regPoly(8, 5.4, Math.PI / 8)) b.add(wood, unitCyl(10), { matrix: new THREE.Matrix4().compose(new THREE.Vector3(x + px, y + 0.8, z + pz), new THREE.Quaternion(), new THREE.Vector3(0.35, 3.6, 0.35)), uv: 'keep' });
+    // columns (unitCyl is centred) stand on the platform (y+0.8) and rise into the roof's underside, ~5.5 m up at r 5.4
+    for (const [px, pz] of regPoly(8, 5.4, Math.PI / 8)) b.add(wood, unitCyl(10), { matrix: new THREE.Matrix4().compose(new THREE.Vector3(x + px, y + 3.2, z + pz), new THREE.Quaternion(), new THREE.Vector3(0.35, 4.8, 0.35)), uv: 'keep' });
     b.add(roofM, lathe([[7.6, y + 4.1], [6.6, y + 4.9], [3, y + 6.6], [0.3, y + 7.4], [0, y + 7.6]], 8, Math.PI / 8).translate(x, 0, z), { uv: 'keep' }); }
   // Namsan cable car: top station, two cables down the northwest slope, one cabin
   { const a = new THREE.Vector3(-95, top - 8, 110), c = new THREE.Vector3(-560, heightAt(-560, 520) + 16, 520);
@@ -88,21 +90,26 @@ export async function build() {
     void ring; s.add(lg, loft(rs, { caps: 'both' }), { uv: 'box' }); s.finish({ group: g }); }
 
   // ---------- terrain, Han River, city ----------
-  const land = radialTerrain({ rMax: 26000, rings: 320, segs: 420, power: 2.3, center: [0, 0], heightFn: heightAt,
+  // the city basin stays modelled; from ~4 km out the mountains are the real ones (Terrarium DEM). SRTM reads the
+  // city's roofs as ground, so the lowland is pushed down 25 m and the modelled Han is carved through everything.
+  const dem = await loadDEM('n-seoul-tower');
+  const carve = (x, z, h) => { const dr = Math.abs(z - riverZ(x)); return dr < RW + 60 ? Math.min(h, -8 + Math.max(0, dr - RW) * 0.12) : h; };
+  const landAt = dem ? ((blend) => (x, z) => carve(x, z, blend(x, z)))(blendCore(heightAt, (x, z) => Math.max(0, dem.height(x, z) - 25), { r0: 4200, r1: 7200, datum: 0 })) : heightAt;
+  const land = radialTerrain({ rMax: 26000, rings: 320, segs: 420, power: 2.3, center: [0, 0], heightFn: landAt,
     layers: { low: 'asphalt', mid: 'rock', high: 'forest', snowLine: 9, snowBlend: 5, rockSlope: 0.8, lowScale: 1.5, midScale: 1.2 } });
   g.add(land);
   const wet = (x, z) => Math.abs(z - riverZ(x)) < RW + 40;
-  const hill = (x, z) => heightAt(x, z) > 2.5 || namsan(x, z) > 1;
+  const hill = (x, z) => landAt(x, z) > (Math.hypot(x, z) > 4200 ? 30 : 2.5) || namsan(x, z) > 1;
   const dt = (x, z) => z > 650 && z < 3000 && x > -2600 && x < 2600;
   const gn = (x, z) => z < -3400 && z > -7600 && x > -1200 && x < 9000;
   const ap = [M.windows({ wall: '#dcd8cf', glass: '#2c3741', floorH: 2.9, bayW: 3.2, winW: 2.4, winH: 1.6, seed: 2101 }), M.windows({ wall: '#cfd2d3', glass: '#28333c', floorH: 2.9, bayW: 3.6, winW: 2.6, winH: 1.6, seed: 2102 })];
   g.add(city({ rInner: 650, rOuter: 3400, block: 70, street: 24, seed: 2103, hMin: 30, hMax: 95, tallChance: 0.12, tallMax: 150, density: 0.9, groundKind: 'asphalt',
-    exclude: (x, z) => !dt(x, z) || hill(x, z), groundMask: () => false }));
+    exclude: (x, z) => !dt(x, z) || hill(x, z), groundMask: () => false, heightAt: landAt }));
   g.add(city({ rInner: 3000, rOuter: 9500, block: 90, street: 30, seed: 2104, hMin: 50, hMax: 160, tallChance: 0.2, tallMax: 260, density: 0.85, groundKind: 'asphalt',
-    exclude: (x, z) => !gn(x, z) || hill(x, z) || wet(x, z) || Math.hypot(x - 10100, z + 4300) < 120, groundMask: () => false }));
+    exclude: (x, z) => !gn(x, z) || hill(x, z) || wet(x, z) || Math.hypot(x - 10100, z + 4300) < 120, groundMask: () => false, heightAt: landAt }));
   g.add(city({ rInner: 520, rOuter: 7000, block: 76, street: 26, seed: 2105, hMin: 18, hMax: 75, tallChance: 0.08, tallMax: 130, density: 0.82, groundKind: 'asphalt',
     styles: [M.curtain({ glass: '#5f7a88', spandrel: '#3c4a52', frame: '#b8bcbf', floorH: 3.8, panelW: 1.5, seed: 2106 }), M.curtain({ glass: '#4b6170', spandrel: '#2a3338', frame: '#5a5f63', floorH: 3.6, panelW: 2, seed: 2107 }), ...ap, ap[0], ap[1]],
-    exclude: (x, z) => dt(x, z) || gn(x, z) || hill(x, z) || wet(x, z) || Math.abs(z - riverZ(x)) < RW + 110, groundMask: () => false }));
+    exclude: (x, z) => dt(x, z) || gn(x, z) || hill(x, z) || wet(x, z) || Math.abs(z - riverZ(x)) < RW + 110, groundMask: () => false, heightAt: landAt }));
   // forest on Namsan and the mountains
   const R = rng(2107);
   const forest = []; for (let i = 0; i < 26000; i++) { const x = (R() - 0.5) * 3600, z = (R() - 0.5) * 2000; const h = namsan(x, z); if (h < 6 || Math.hypot(x / 1.6, z) < 75 || (Math.hypot(x + 300, z - 300) < 290 && Math.abs(Math.atan2(z - 310, x + 330)) < 0)) continue; forest.push([x, heightAt(x, z) - 0.6, z]); }

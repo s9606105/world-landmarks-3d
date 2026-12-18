@@ -40,7 +40,7 @@ export async function build() {
   b.box(ft, 66, 18, 66, 0, 0, 0); b.box(M.concrete('#bdb8b0'), 68, 0.8, 68, 0, 18, 0);
   // aviation lights
   const red = M.emissive(0xff2a1a, 4); red.userData.dayGlow = 0.6;
-  for (const y of [253, 291, 333]) for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const h = y < 330 ? half(Math.min(y, 252)) + 0.5 : 0.3; b.add(red, new THREE.SphereGeometry(0.5, 8, 6).translate(sx * h, y + 0.3, sz * h)); if (y >= 330) break; }
+  for (const y of [253, 291, 333]) for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { const h = y < 260 ? half(252) + 0.5 : y < 330 ? 2.3 - (y - 253) * 0.035 + 0.3 : 0.3; /* y=291 sits on the antenna lattice's corner legs */ b.add(red, new THREE.SphereGeometry(0.5, 8, 6).translate(sx * h, y + 0.3, sz * h)); if (y >= 330) break; }
   b.finish({ group: g });
 
   // Shiba Park greenery + Minato city

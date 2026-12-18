@@ -60,8 +60,10 @@ export async function build() {
     b.add(mosaicY, lathe([[r0 * 0.2, 0], [r0 * 0.24, L * 0.18], [r0 * 0.16, L * 0.26]], 10).translate(x, y0, z));
     const mitre = lathe([[r0 * 0.34, 0], [r0 * 0.4, L * 0.16], [r0 * 0.3, L * 0.38], [r0 * 0.12, L * 0.55], [0, L * 0.6]], 8); mitre.scale(1, 1, 0.55); mitre.rotateY(lean); mitre.translate(x, y0 + L * 0.24, z); b.add(mosaicR, mitre);
     for (const [a, c] of [[0, mosaicY], [Math.PI / 2, mosaicY]]) { const cr = new THREE.BoxGeometry(r0 * 0.9, r0 * 0.14, r0 * 0.14); cr.rotateY(a + lean); cr.translate(x, y0 + L * 0.62, z); b.add(c, cr); }
-    b.add(mosaicY, new THREE.CylinderGeometry(r0 * 0.07, r0 * 0.07, L * 0.2, 6).translate(x, y0 + L * 0.66, z));
-    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; const s = new THREE.SphereGeometry(r0 * 0.085, 8, 6); s.translate(x + Math.cos(a) * r0 * 0.42, y0 + L * 0.42, z + Math.sin(a) * r0 * 0.42 * 0.6); b.add(whiteC, s); }
+    // pin runs from inside the mitre up into the crowning ball, so the ball is carried, not hovering
+    { const pb = y0 + L * 0.56, pt = H - r0 * 0.1; b.add(mosaicY, new THREE.CylinderGeometry(r0 * 0.07, r0 * 0.07, pt - pb, 6).translate(x, (pb + pt) / 2, z)); }
+    // balls ring the mitre: follow its 0.55 squash and its lean so none hangs off the narrow side
+    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, lx = Math.cos(a) * r0 * 0.4, lz = Math.sin(a) * r0 * 0.4 * 0.55; const s = new THREE.SphereGeometry(r0 * 0.085, 8, 6); s.translate(x + lx * Math.cos(lean) + lz * Math.sin(lean), y0 + L * 0.42, z - lx * Math.sin(lean) + lz * Math.cos(lean)); b.add(whiteC, s); }
     const ball = new THREE.SphereGeometry(r0 * 0.11, 10, 8); ball.translate(x, H - r0 * 0.1, z); b.add(whiteC, ball);
   };
   // big central towers: ribbed tapering shafts (16 vertical ribs)
@@ -163,7 +165,8 @@ export async function build() {
   b.add(pale, lathe([[2.2, 0], [1.4, 3], [0.8, 4]], 12).translate(0, 125, 33));
   { const pts = [];
     for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; for (const tilt of [0, 1]) { const c = new THREE.ConeGeometry(0.9, 4.6, 6); c.translate(0, 2.3, 0); if (tilt) c.rotateX(Math.PI / 2); c.rotateZ(-Math.PI / 2); c.rotateY(-a); pts.push(c); if (tilt) break; } }
-    for (const c of pts) b.add(starGlass, c.translate(0, 133, 33)); b.add(starGlass, new THREE.IcosahedronGeometry(2.4, 1).translate(0, 133, 33)); }
+    // the star sits on the tower tip (top of the cap at 129 m), not above it
+    for (const c of pts) b.add(starGlass, c.translate(0, 131.2, 33)); b.add(starGlass, new THREE.IcosahedronGeometry(2.4, 1).translate(0, 131.2, 33)); }
   // Jesus Christ (172.5 m) at the crossing with its four-armed cross
   shaft(0, 12, 160, 9.4, 3.0, pale, 16);
   b.add(pale, lathe([[3.2, 0], [2.4, 2.5], [1.2, 4]], 16).translate(0, 160, 12));

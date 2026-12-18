@@ -42,7 +42,7 @@ export async function build() {
     for (const s of [-1, 1]) b.add(marble, onionDome(0.75, 1.6, 39).translate(s * 11.2, 0, 2.1), { matrix: m });
   }
   // niches on the chamfered faces
-  for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * Math.PI / 2; const d = S - C / 2; const m = new THREE.Matrix4().makeRotationY(Math.PI / 2 - a).setPosition(Math.cos(a) * d * 1.0, yB, Math.sin(a) * d * 1.0);
+  for (let k = 0; k < 4; k++) { const a = Math.PI / 4 + k * Math.PI / 2; const d = S - C / 2; const m = new THREE.Matrix4().makeRotationY(Math.PI / 2 - a).setPosition(Math.cos(a) * d * Math.SQRT2, yB, Math.sin(a) * d * Math.SQRT2); // midpoint of the chamfer face (was inside the body)
     for (const [yy, hh] of [[1.0, 10.5], [13.5, 10.5]]) b.add(shade, lancetAt(6.2, hh, 0, yy, 0.08, '+z'), { matrix: m }); }
   // corner turret-pinnacles
   for (const [x, z] of oct) { b.add(marble, new THREE.CylinderGeometry(0.8, 0.9, 8, 8).translate(x, yB + BH + 4, z)); b.add(marble, onionDome(0.95, 2, yB + BH + 8).translate(x, 0, z)); }

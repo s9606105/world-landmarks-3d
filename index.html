@@ -11,6 +11,7 @@
 </head>
 <body>
 <div id="view"></div>
+<div id="map" aria-label="世界地圖"></div>
 
 <header class="panel top">
   <div class="brand"><span class="logo">◎</span><div><b>世界景點 3D</b><small>World Landmarks 3D</small></div></div>
@@ -37,6 +38,7 @@
 <section class="panel controls">
   <div class="time"><span id="timeIcon">☀</span><input id="time" type="range" min="4.5" max="23.5" step="0.05" value="15.5" aria-label="時間" /><output id="timeOut">15:30</output></div>
   <div class="buttons">
+    <button id="toMap" title="回到世界地圖">🌐<span>地圖</span></button>
     <button id="rotate" aria-pressed="false" title="自動旋轉">⟳<span>旋轉</span></button>
     <button id="person" aria-pressed="false" title="顯示 1.75 m 人物比例">🧍<span>比例</span></button>
     <button id="reset" title="重設視角">⌂<span>視角</span></button>
@@ -48,6 +50,7 @@
 
 <div id="loading" class="loading"><div class="spinner"></div><p id="loadingText">建模中…</p></div>
 <div id="toast" class="toast" role="status"></div>
+<p id="osmAttr" class="attr" hidden><span id="attrOsm">周邊建築與道路：<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap 貢獻者</a>（ODbL）</span><span id="attrDem">地形：Terrarium 高程（AWS Open Data；SRTM、GMTED 等）</span></p>
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>

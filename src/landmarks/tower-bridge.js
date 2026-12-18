@@ -40,7 +40,8 @@ export async function build() {
     }
     // upper storey above the walkways and the central pyramidal roof with dormers
     b.box(st, 16, 8, 16, 0, WALK + 2, z); b.box(st, 17.5, 1, 17.5, 0, WALK + 10, z);
-    b.add(slate, lathe([[8.6, WALK + 10.5], [5.5, WALK + 15], [0.3, WALK + 21.5]], 4, Math.PI / 4), { uv: 'keep' });
+    // lathe builds on the axis at z = 0: move the roof onto this tower (both roofs used to hang mid-span)
+    b.add(slate, lathe([[8.6, WALK + 10.5], [5.5, WALK + 15], [0.3, WALK + 21.5]], 4, Math.PI / 4).translate(0, 0, z), { uv: 'keep' });
     b.add(gilt, new THREE.ConeGeometry(0.35, 4, 6).translate(0, WALK + 23, z).translate(0, 0, 0));
     for (const [dir, ry] of [['+x', Math.PI / 2], ['-x', -Math.PI / 2], ['+z', 0], ['-z', Math.PI]]) {
       for (let r = 0; r < 4; r++) for (const c of [-2.5, 2.5]) { const gm = lancetAt(1.8, 4.2, c, DECK + 14 + r * 7, 0, '+z'); gm.translate(0, 0, 10.05); gm.rotateY(ry); gm.translate(0, 0, z); b.add(glass, gm); }
