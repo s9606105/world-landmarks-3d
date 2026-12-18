@@ -1,3 +1,4 @@
+import { floodlit } from '../lib/lattice.js';
 // Statue of Liberty — ground to torch 93 m: star-shaped Fort Wood (11 points), pedestal top at 47 m, statue 46 m
 // (heel→torch 46.05 m, heel→top of head 33.86 m, right arm 12.8 m, head 5.26 m, tablet 7.19 x 4.14 m). Copper verdigris, gilded flame.
 import * as THREE from 'three';
@@ -8,11 +9,11 @@ import { fbm2 } from '../lib/noise.js';
 
 export async function build() {
   const g = new THREE.Group(); const b = new Builder();
-  const granite = M.stone({ color: '#b4aca0', bw: 1.6, bh: 0.8, cols: 4, mortar: 0.02, weather: 0.35, seed: 4 });
+  const granite = floodlit(M.stone({ color: '#b4aca0', bw: 1.6, bh: 0.8, cols: 4, mortar: 0.02, weather: 0.35, seed: 4 }), 0xffe0b0, 0.35);
   const concreteM = M.concrete('#a9a39a');
   const fortStone = M.stone({ color: '#9c9486', bw: 1.0, bh: 0.5, cols: 6, weather: 0.4, seed: 8 });
-  const copper = M.patina('#5f9e8f', { roughness: 0.55 });
-  const copperDark = M.patina('#4e877a', { roughness: 0.6 });
+  const copper = floodlit(M.patina('#5f9e8f', { roughness: 0.55 }), 0x8fe0c8, 0.55);
+  const copperDark = floodlit(M.patina('#4e877a', { roughness: 0.6 }), 0x7acfb6, 0.45);
   const goldM = M.gold('#e8b64c');
   const flame = M.gold('#f2c25a'); flame.emissive = new THREE.Color(0xffb040); flame.emissiveIntensity = 0; flame.userData.night = 3; flame.userData.dayGlow = 0.05;
   const lawn = M.ground('lawn'); const path = M.concrete('#cfc8bb');

@@ -1,3 +1,4 @@
+import { floodlit } from '../lib/lattice.js';
 // Osaka Castle main tower (1931 reconstruction): 13.5 m ishigaki + 41.3 m tower ≈ 55 m; 5 outer roofs / 8 floors.
 // White plaster walls, green copper-tile roofs, gilded shachihoko, black-lacquered top storey with gilded tigers & cranes.
 import * as THREE from 'three';
@@ -9,12 +10,12 @@ import { city, trees, scatter } from '../lib/env.js';
 export async function build() {
   const g = new THREE.Group(); const b = new Builder();
   const stoneM = M.stone({ color: '#9a958c', bw: 1.4, bh: 0.7, cols: 5, mortar: 0.01, weather: 0.45, irregular: true, seed: 21 });
-  const wall = M.plaster('#f1efe9');
-  const roofM = M.roof('#3f6a5e', { pitch: 0.28, course: 0.33, var: 0.12 });
+  const wall = floodlit(M.plaster('#f1efe9'), 0xfff2dc, 0.45);
+  const roofM = floodlit(M.roof('#3f6a5e', { pitch: 0.28, course: 0.33, var: 0.12 }), 0x9fe0cc, 0.22);
   const under = M.plaster('#e9e6de');
-  const fascia = M.plaster('#f4f2ec');
+  const fascia = floodlit(M.plaster('#f4f2ec'), 0xfff2dc, 0.4);
   const ridgeM = M.patina('#557f73');
-  const goldM = M.gold('#e2b44a');
+  const goldM = floodlit(M.gold('#e2b44a'), 0xffc860, 0.5);
   const black = M.lacquer('#151413', { roughness: 0.35 });
   const winM = M.plain(0x2a2c2c, { roughness: 0.6 });
   const mats = { roof: roofM, under, fascia, ridge: ridgeM, wall, gable: wall, ornament: goldM };

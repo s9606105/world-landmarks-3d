@@ -87,5 +87,5 @@ export async function build() {
   g.add(terrain({ size: 9000, seg: 300, heightFn: land, layers: { low: 'grass', mid: 'rock', rockSlope: 0.55, lowScale: 3 } }));
   g.add(trees(scatter(1200, { r0: 0, r1: 1600, cx: 0, cz: -1900, seed: 51, test: (x, z) => land(x, z) > 4 && z > -2600, heightAt: land }), { kind: 'conifer', scale: 1.8 }));
   g.add(city({ center: [2200, -3600], rInner: 0, rOuter: 1500, block: 80, street: 22, seed: 91, hMin: 10, hMax: 40, tallChance: 0.1, tallMax: 160, groundKind: null }));
-  return { group: g, ground: null, water: { size: 12000, y: 0, color: 0x1f3d4a, distortion: 3 }, camera: { dist: 1450, el: 6, az: 128, target: [0, 120, -150], max: 9000 }, focus: new THREE.Box3(new THREE.Vector3(-20, 0, -1000), new THREE.Vector3(20, 227, 1000)), shadowRadius: 1300, fogDensity: 1 / 9000, personAt: [CX - 2, DECK, 300] };
+  return { group: g, ground: null, water: { size: 12000, y: 0, color: 0x1f3d4a, distortion: 3 }, camera: { dist: 1450, el: 6, az: 128, target: [0, 120, -150], max: 9000, portrait: { dist: 2000, el: 7.5, az: 174, target: [0, 40, 250] } }, focus: new THREE.Box3(new THREE.Vector3(-20, 0, -1000), new THREE.Vector3(20, 227, 1000)), shadowRadius: 1300, fogDensity: 1 / 9000, personAt: [CX - 2, DECK, 300] };
 }

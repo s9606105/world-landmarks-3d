@@ -1,3 +1,4 @@
+import { floodlit } from '../lib/lattice.js';
 // Himeji Castle ("White Heron"), 1609: main keep 31.5 m on a 14.85 m stone base (46.4 m), 5 roofs / 6 floors + basement,
 // linked by watari-yagura to three smaller keeps (West, Inui, East) around a courtyard; all walls and roof joints in white plaster.
 // Sits on Himeyama hill, ~45 m above the city.
@@ -13,9 +14,9 @@ const TOP = 45; // hilltop level
 export async function build() {
   const g = new THREE.Group(); const b = new Builder();
   const stoneM = M.stone({ color: '#a29c90', bw: 1.2, bh: 0.6, cols: 5, mortar: 0.01, weather: 0.4, seed: 33 });
-  const wall = M.plaster('#f6f5f1');
-  const roofM = M.roof('#6f747a', { pitch: 0.27, course: 0.32, var: 0.1 });
-  const ridgeW = M.plaster('#f3f2ee'); // white plaster on ridges and tile joints
+  const wall = floodlit(M.plaster('#f6f5f1'), 0xfff6e6, 0.5);
+  const roofM = floodlit(M.roof('#6f747a', { pitch: 0.27, course: 0.32, var: 0.1 }), 0xd8dde6, 0.18);
+  const ridgeW = floodlit(M.plaster('#f3f2ee'), 0xfff6e6, 0.45); // white plaster on ridges and tile joints
   const winM = M.plain(0x2b2b2b, { roughness: 0.7 });
   const mats = { roof: roofM, under: wall, fascia: wall, ridge: ridgeW, wall, gable: wall, ornament: M.metal('#5d564b') };
   const shachiM = M.metal('#4a4640', { roughness: 0.5 });

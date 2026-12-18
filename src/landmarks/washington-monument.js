@@ -4,13 +4,14 @@
 import * as THREE from 'three';
 import { Builder, loft, rectPoly } from '../lib/geo.js';
 import * as M from '../lib/mat.js';
+import { floodlit } from '../lib/lattice.js';
 import { trees, rowPoints, scatter } from '../lib/env.js';
 import { column, colonnade, peristyle } from '../lib/classic.js';
 
 export async function build() {
   const g = new THREE.Group(); const b = new Builder();
-  const lower = M.stone({ color: '#e4ddd0', bw: 1.6, bh: 0.6, cols: 4, mortar: 0.006, weather: 0.2, seed: 2 });
-  const upper = M.stone({ color: '#d6cdbd', bw: 1.6, bh: 0.6, cols: 4, mortar: 0.006, weather: 0.25, seed: 3 });
+  const lower = floodlit(M.stone({ color: '#e4ddd0', bw: 1.6, bh: 0.6, cols: 4, mortar: 0.006, weather: 0.2, seed: 2 }), 0xfff4e4, 0.55);
+  const upper = floodlit(M.stone({ color: '#d6cdbd', bw: 1.6, bh: 0.6, cols: 4, mortar: 0.006, weather: 0.25, seed: 3 }), 0xfff4e4, 0.55);
   const w = (y) => 16.8 - (16.8 - 10.51) * (y / 152.4);
   b.add(lower, loft([{ y: 0, poly: rectPoly(w(0), w(0)) }, { y: 46, poly: rectPoly(w(46), w(46)) }], { caps: 'bottom' }), { uv: 'keep' });
   b.add(upper, loft([{ y: 46, poly: rectPoly(w(46), w(46)) }, { y: 152.4, poly: rectPoly(w(152.4), w(152.4)) }, { y: 169.0, poly: rectPoly(0.3, 0.3) }], { caps: 'none' }), { uv: 'keep' });

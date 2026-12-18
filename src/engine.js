@@ -128,9 +128,9 @@ export class Engine {
     this.sun.color.copy(white).lerp(warm, dusk);
     this.sun.intensity = 3.4 * (1 - night) * THREE.MathUtils.clamp(elevDeg / 6 + 0.25, 0, 1);
     if (night > 0.95) { // moonlight
-      this.sun.color.set(0x9fb4ff); this.sun.intensity = 0.25; dir.set(-0.4, 0.7, -0.4).normalize(); this.sunDir = dir;
+      this.sun.color.set(0x9fb4ff); this.sun.intensity = 0.5; dir.set(-0.4, 0.7, -0.4).normalize(); this.sunDir = dir;
     }
-    this.hemi.intensity = 0.25 + (1 - night) * 0.25; this.hemi.color.set(night > 0.5 ? 0x26324d : 0xbfd8ff);
+    this.hemi.intensity = 0.25 + (1 - night) * 0.25; this.hemi.color.set(night > 0.5 ? 0x34466e : 0xbfd8ff);
     const fogDay = new THREE.Color(0xc5d5e4), fogDusk = new THREE.Color(0xd8b394), fogNight = new THREE.Color(0x0b1220);
     this.scene.fog.color.copy(fogDay).lerp(fogDusk, dusk * (1 - night)).lerp(fogNight, night);
     this.stars.material.opacity = night;
@@ -196,18 +196,39 @@ export class Engine {
     // fog density so far distance fades: visible ~ 30 R
     this.scene.fog.density = result.fogDensity ?? (1.6 / (R * 45));
     // camera
-    const cv = result.camera || {};
+    const portrait = this.camera.aspect < 1.2;
+    const cv0 = result.camera || {}; const cv = portrait && cv0.portrait ? { ...cv0, ...cv0.portrait } : cv0;
     this.camera.fov = cv.fov || (innerWidth < innerHeight ? 55 : 42); this.camera.updateProjectionMatrix();
     const dist = cv.dist || R * 2.6; const el = THREE.MathUtils.degToRad(cv.el ?? 18); const az = THREE.MathUtils.degToRad(cv.az ?? 35);
     const target = cv.target ? new THREE.Vector3(...cv.target) : new THREE.Vector3(fcenter.x, fsize.y * 0.38, fcenter.z);
-    this.home = { target: target.clone(), pos: target.clone().add(new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).multiplyScalar(dist)) };
+    const dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
+    // Portrait screens: the authored view was composed for a ~16:10 desktop window. Pull the camera back
+    // (along the same direction) until the phone sees as much of the focus box horizontally as desktop did.
+    const fitMul = cv0.portrait ? 1 : this._portraitFit(result.focus, target, dir, dist, cv.fov || 42);
+    this.home = { target: target.clone(), pos: target.clone().add(dir.multiplyScalar(dist * fitMul)) };
+    this.controls.minDistance = cv.min || Math.max(2, R * 0.08); this.controls.maxDistance = Math.max(cv.max || R * 12, dist * fitMul * 1.2);
     this.resetView();
-    this.controls.minDistance = cv.min || Math.max(2, R * 0.08); this.controls.maxDistance = cv.max || R * 12;
     // AO radius scaled to the landmark
     this.gtao.updateGtaoMaterial({ radius: Math.min(30, Math.max(0.5, R * 0.03)), distanceExponent: 1.5, thickness: Math.max(1, R * 0.02), scale: 1.0, samples: 16 });
     this.gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
     if (result.onFrame) this.frameHooks.push(result.onFrame);
     this.setTime(this.time);
+  }
+  _portraitFit(focus, target, dir, dist, refFov) {
+    const a = this.camera.aspect; if (!focus || a >= 1.2) return 1;
+    const tanV = (f) => Math.tan(THREE.MathUtils.degToRad(f) / 2);
+    const cam = new THREE.PerspectiveCamera();
+    const corners = []; for (let i = 0; i < 8; i++) corners.push(new THREE.Vector3(i & 1 ? focus.max.x : focus.min.x, i & 2 ? focus.max.y : focus.min.y, i & 4 ? focus.max.z : focus.min.z));
+    const need = (m) => { // widest horizontal tan of the focus box seen from distance dist*m
+      cam.position.copy(target).addScaledVector(dir, dist * m); cam.lookAt(target); cam.updateMatrixWorld(); cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
+      let t = 0; const v = new THREE.Vector3();
+      for (const c of corners) { v.copy(c).applyMatrix4(cam.matrixWorldInverse); if (v.z < -1e-3) t = Math.max(t, Math.abs(v.x) / -v.z); }
+      return t;
+    };
+    const desk = tanV(refFov) * 1.6, phone = tanV(this.camera.fov) * a * 0.96;
+    const want = Math.min(need(1), desk) * 0.8; if (want <= phone) return 1;
+    let m = 1; while (m < 1.6 && 0.8 * Math.min(need(m), desk * need(m) / need(1)) > phone) m += 0.05;
+    return m;
   }
   resetView() { if (!this.home) return; this.camera.position.copy(this.home.pos); this.controls.target.copy(this.home.target); this.controls.update(); }
 
@@ -256,5 +277,6 @@ function mirrorNorth(r) {
   if (r.water) out.water = { ...r.water, z: -(r.water.z || 0) };
   const cv = r.camera || {};
   out.camera = { ...cv, az: 180 - (cv.az ?? 35), target: fz(cv.target) };
+  if (cv.portrait) out.camera.portrait = { ...cv.portrait, az: 180 - (cv.portrait.az ?? cv.az ?? 35), target: fz(cv.portrait.target || cv.target) };
   return out;
 }

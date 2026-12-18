@@ -1,3 +1,4 @@
+import { floodlit } from '../lib/lattice.js';
 // Itsukushima Shrine's Great Torii (O-torii, 1875; restored 2022): ryōbu-style, 16.6 m tall, kasagi 24.2 m long,
 // main camphor pillars ~10 m in girth set 10.9 m apart, four auxiliary pillars; stands free in the tidal bay.
 // Behind it: the shrine's vermilion halls and corridors on piers, and Mount Misen (535 m).
@@ -10,7 +11,7 @@ import { fbm2 } from '../lib/noise.js';
 
 export async function build() {
   const g = new THREE.Group(); const b = new Builder();
-  const verm = M.lacquer('#b52c18', { roughness: 0.55 });
+  const verm = floodlit(M.lacquer('#b52c18', { roughness: 0.55 }), 0xff6a30, 0.6);
   const black = M.lacquer('#1b1817', { roughness: 0.5 });
   const plaque = M.plain(0x1b2a3a, { roughness: 0.5 });
   const goldM = M.gold('#d9b046');
