@@ -37,8 +37,9 @@ async function overpass(q) {
     const url = ENDPOINTS[attempt % ENDPOINTS.length];
     try {
       const res = await fetch(url, { method: 'POST', headers: { 'User-Agent': UA, 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q), signal: AbortSignal.timeout(200000) });
-      if (res.ok) return await res.json();
-      last = new Error(`${url} HTTP ${res.status}`);
+      const text = await res.text();
+      if (res.ok && text.trimStart().startsWith('{')) { const j = JSON.parse(text); if (!j.remark || !/error|timed out|out of memory/i.test(j.remark)) return j; last = new Error(`${url} remark: ${j.remark}`); }
+      else last = new Error(`${url} HTTP ${res.status}: ${text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200)}`);
     } catch (e) { last = e; }
     console.warn('  retry', attempt + 1, String(last));
     await sleep(15000 * (attempt + 1));
@@ -91,10 +92,15 @@ const ROAD_W = { motorway: 16, trunk: 14, primary: 13, secondary: 11, tertiary: 
 
 async function bake(id) {
   const g = GEO[id]; const R = g.radius || 1000;
-  const q = `[out:json][timeout:180];
+  // two smaller queries instead of one: dense centres (Paris) ran the shared servers out of memory in one go
+  const qb = `[out:json][timeout:180][maxsize:1073741824];
 (
   way["building"](around:${R + 100},${g.lat},${g.lng});
   relation["building"]["type"="multipolygon"](around:${R + 100},${g.lat},${g.lng});
+);
+out geom tags;`;
+  const q = `[out:json][timeout:180][maxsize:1073741824];
+(
   way["highway"](around:${R},${g.lat},${g.lng});
   way["natural"="water"](around:${R + 300},${g.lat},${g.lng});
   relation["natural"="water"](around:${R + 300},${g.lat},${g.lng});
@@ -103,7 +109,7 @@ async function bake(id) {
 ${['name', 'name:en', 'name:zh', 'name:ja', 'name:ko'].map((k) => `  nwr["${k}"~"${g.name.replace(/"/g, '\\"')}",i](around:700,${g.lat},${g.lng});`).join('\n')}
 );
 out geom tags;`;
-  const data = await overpass(q);
+  const data = { elements: [...(await overpass(qb)).elements, ...(await overpass(q)).elements] };
   const { mx, mz } = metresPerDeg(g.lat);
   const P = (n) => [(n.lon - g.lng) * mx, (n.lat - g.lat) * mz];
   const nameRe = new RegExp(g.name, 'i');
