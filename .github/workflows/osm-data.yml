@@ -1,0 +1,36 @@
+name: OSM data
+# Bakes OpenStreetMap buildings/roads/water around each landmark into public/osm/*.json and commits them.
+# Manual only: the site never queries Overpass at runtime.
+on:
+  workflow_dispatch:
+    inputs:
+      ids:
+        description: 'Landmark ids (space separated); empty = all'
+        required: false
+        default: ''
+permissions:
+  contents: write
+concurrency:
+  group: osm-data
+  cancel-in-progress: false
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch from Overpass
+        run: node scripts/fetch-osm.mjs ${{ github.event.inputs.ids }}
+      - name: Commit data
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/osm
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "OSM data refresh (© OpenStreetMap contributors, ODbL)"
+          git pull --rebase
+          git push
