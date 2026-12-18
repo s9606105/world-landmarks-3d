@@ -53,8 +53,9 @@ function simplify(pts, tol) {
   const stack = [[0, pts.length - 1]];
   while (stack.length) {
     const [a, b] = stack.pop(); let dmax = 0, idx = -1;
-    const [ax, az] = pts[a], [bx, bz] = pts[b], dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz) || 1e-9;
-    for (let i = a + 1; i < b; i++) { const d = Math.abs((pts[i][0] - ax) * dz - (pts[i][1] - az) * dx) / L; if (d > dmax) { dmax = d; idx = i; } }
+    const [ax, az] = pts[a], [bx, bz] = pts[b], dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz);
+    // closed rings start and end on the same point: measure distance to that point, not to a zero-length line
+    for (let i = a + 1; i < b; i++) { const d = L < 1e-6 ? Math.hypot(pts[i][0] - ax, pts[i][1] - az) : Math.abs((pts[i][0] - ax) * dz - (pts[i][1] - az) * dx) / L; if (d > dmax) { dmax = d; idx = i; } }
     if (dmax > tol) { keep[idx] = 1; stack.push([a, idx], [idx, b]); }
   }
   return pts.filter((_, i) => keep[i]);
