@@ -37,19 +37,31 @@ if (!ids.length) { console.error('qa: no landmarks selected'); process.exit(2); 
 const VIEWS = { desktop: { width: 1280, height: 720, isMobile: false }, phone: { width: 390, height: 844, isMobile: true } };
 
 /**
- * Compare two PNGs at 1/4 scale: the share of cells whose mean RGB differs by more than 24/255.
+ * Box-average a PNG down to 1/4 size. Baselines are stored at this size (a full set at full size is ~60 MB and
+ * every OSM refresh rewrites it), and the comparison only ever looked at 4x4 cells anyway.
+ * @param {Buffer} buf PNG @return {Buffer} PNG at 1/4 width and height
+ * Time: O(pixels) / Space: O(pixels / 16)
+ */
+function quarter(buf) {
+  const A = PNG.sync.read(buf), S = 4, W = Math.floor(A.width / S), H = Math.floor(A.height / S); const O = new PNG({ width: W, height: H });
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) for (let c = 0; c < 4; c++) {
+    let t = 0; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) t += A.data[((j * S + y) * A.width + i * S + x) * 4 + c];
+    O.data[(j * W + i) * 4 + c] = Math.round(t / (S * S));
+  }
+  return PNG.sync.write(O);
+}
+
+/**
+ * Compare two quarter-size PNGs: the share of pixels (= 4x4 cells of the full image) whose mean RGB differs by > 24/255.
  * Why: swiftshader output and tiny float differences change single pixels; layout or geometry changes move whole areas.
  * @param {Buffer} a @param {Buffer} b @return {number} fraction 0..1 (1 when sizes differ)
  * Time: O(pixels) / Space: O(1)
  */
 function imageDiff(a, b) {
   const A = PNG.sync.read(a), B = PNG.sync.read(b); if (A.width !== B.width || A.height !== B.height) return 1;
-  const S = 4, W = Math.floor(A.width / S), H = Math.floor(A.height / S); let bad = 0;
-  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-    let d = 0; for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const k = ((j * S + y) * A.width + i * S + x) * 4; d += Math.abs(A.data[k] - B.data[k]) + Math.abs(A.data[k + 1] - B.data[k + 1]) + Math.abs(A.data[k + 2] - B.data[k + 2]); }
-    if (d / (S * S * 3) > 24) bad++;
-  }
-  return bad / (W * H);
+  let bad = 0; const n = A.width * A.height;
+  for (let k = 0; k < n * 4; k += 4) if ((Math.abs(A.data[k] - B.data[k]) + Math.abs(A.data[k + 1] - B.data[k + 1]) + Math.abs(A.data[k + 2] - B.data[k + 2])) / 3 > 24) bad++;
+  return bad / n;
 }
 
 const launch = () => chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] });
@@ -95,7 +107,7 @@ for (const { id, c } of ids) {
       }
 
       if (SHOTS) {
-        const shot = await page.locator('#view canvas').first().screenshot({ timeout: 120000 });
+        const shot = quarter(await page.locator('#view canvas').first().screenshot({ timeout: 120000 }));
         const rel = `${view}/${id}.png`; fs.mkdirSync(path.join(OUT, view), { recursive: true }); fs.writeFileSync(path.join(OUT, rel), shot);
         const basePath = path.join(BASEDIR, rel);
         if (UPDATE) { fs.mkdirSync(path.dirname(basePath), { recursive: true }); fs.writeFileSync(basePath, shot); row.shot = 'updated'; }
