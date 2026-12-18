@@ -85,7 +85,8 @@ function hagia(b, m) {
   }
   b.add(stone, prism(regPoly(8, 4.2, Math.PI / 8).map(([px, pz]) => [-62 + px, pz - 22]), 0, 3.4), { uv: 'box' });
   b.add(lead, lathe([[5.8, 4.4], [5.2, 5.6], [1, 6.4], [0, 6.6]], 8, Math.PI / 8).translate(-62, 0, -22), { uv: 'keep' });
-  for (const [px, pz] of regPoly(8, 4.8, Math.PI / 8)) b.add(stone, unitCyl(8), { matrix: new THREE.Matrix4().compose(new THREE.Vector3(-62 + px, 0, -22 + pz), new THREE.Quaternion(), new THREE.Vector3(0.22, 4.4, 0.22)), uv: 'keep' });
+  // columns (unitCyl is centred) stand on the paving and rise into the roof, which is ~5.7 m up at r 4.8
+  for (const [px, pz] of regPoly(8, 4.8, Math.PI / 8)) b.add(stone, unitCyl(8), { matrix: new THREE.Matrix4().compose(new THREE.Vector3(-62 + px, 2.875, -22 + pz), new THREE.Quaternion(), new THREE.Vector3(0.22, 5.75, 0.22)), uv: 'keep' });
 }
 
 function blueMosque(b, m) {

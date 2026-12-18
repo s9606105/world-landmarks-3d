@@ -65,7 +65,11 @@ export async function build() {
   // restaurants & pavilions on the east side, the observation deck on the cantilever
   for (const [z0, z1, h] of [[-120, -95, 5], [-60, -20, 6], [20, 60, 5.5], [95, 130, 6]]) { b.add(glassE, prism(rect(-2, hx1 - 2, z0, z1), SY + 2.9, SY + 2.9 + h)); b.add(white, prism(rect(-3, hx1 - 1, z0 - 1, z1 + 1), SY + 2.9 + h, SY + 3.5 + h)); }
   for (let z = SZ0 + 6; z < SZ1 - 12; z += 4.5) for (const x of [hx1 - 1.2, -6.2]) b.add(steel, new THREE.BoxGeometry(0.06, 1.2, 4.4).translate(x, SY + 3.5, z));
-  for (let z = SZ0 + 2; z < SZ1 - 8; z += 10) b.add(lights, new THREE.BoxGeometry(0.3, 0.3, 6).translate(hx0 - 0.1, SY - 1.2, z));
+  // light strip along the bay side of the hull: set into the sloped side where it actually is at that z and height
+  // (a straight line at hx0 hovered off the tapered ends and the inward-raked lower hull)
+  { const mid = (hx0 + hx1) / 2, yL = SY + 0.4, k = 0.82 + 0.18 * (yL - (SY - 3.5)) / 4.7;
+    const westAt = (z) => { let w = Infinity; for (let i = 0; i < hullCCW.length; i++) { const [x1, z1] = hullCCW[i], [x2, z2] = hullCCW[(i + 1) % hullCCW.length]; if ((z1 > z) !== (z2 > z)) w = Math.min(w, x1 + (x2 - x1) * (z - z1) / (z2 - z1)); } return w; };
+    for (let z = SZ0 + 2; z < SZ1 - 8; z += 10) { const w = Math.max(westAt(z - 2), westAt(z + 2)); if (!isFinite(w) || w > hx0 + 2) continue; b.add(lights, new THREE.BoxGeometry(0.3, 0.3, 4).translate(mid + (w - mid) * k + 0.1, yL, z)); } }
   // ---------- podium: The Shoppes, Sands Expo, casino ----------
   const podium = M.curtain({ glass: '#879fae', spandrel: '#d5d9dc', frame: '#e8eaec', floorH: 5.5, panelW: 3, seed: 103 });
   b.add(podium, prism([[-148, -110], [-62, -110], [-62, 260], [-90, 330], [-148, 250]], 0, 18));

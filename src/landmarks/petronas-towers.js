@@ -60,7 +60,8 @@ function tower(b, { x, bustleDir }, mats) {
   // crown: stack of drums with spike rings, pinnacle with ball & ring, spire
   const drums = [[380, 386, 9.5], [386, 391, 8], [391, 395.5, 6.4]];
   for (const [y0, y1, r] of drums) {
-    b.add(crown, lathe([[r, y0], [r, y1 - 0.6], [r * 0.92, y1]], 48).translate(x, 0, 0), { uv: 'keep' });
+    // capped: the next drum and the pinnacle stand on this lid (an open rim left the pinnacle hovering inside it)
+    b.add(crown, lathe([[r, y0], [r, y1 - 0.6], [r * 0.92, y1], [0, y1]], 48).translate(x, 0, 0), { uv: 'keep' });
     for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; b.add(spike, new THREE.ConeGeometry(0.35, 3.2, 6).translate(x + Math.cos(a) * r, y1 + 1.6, Math.sin(a) * r), { uv: 'keep' }); }
   }
   b.add(crown, lathe([[10.6, 378], [10.6, 380], [9.5, 380.4]], 48).translate(x, 0, 0), { uv: 'keep' });

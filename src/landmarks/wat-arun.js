@@ -62,9 +62,10 @@ function prang(b, P, cx, cz, y0, H) {
     const w0 = 8.3 * Math.pow(1 - Math.pow(t0, 1.7), 0.85), w1 = 8.3 * Math.pow(1 - Math.pow(t1, 1.7), 0.85) + 0.15;
     const y0t = yA + (yB - yA) * t0, y1t = yA + (yB - yA) * t1;
     rings.push([y0t, w0 * 1.07], [y0t + 0.32, w0 * 1.07], [y0t + 0.4, w0 * 0.96], [y1t, Math.max(0.6, w1 * 0.96)]);
-    // petal leaves at tier corners
+    // petal leaves in the innermost step of each redented corner (0.78·w of the tier's 0.96 ring); at 0.98·w they
+    // sat in the notch's empty air
     for (const a of DIRS) for (const sx of [-1, 1]) {
-      const g = new THREE.ConeGeometry(0.35 * s * (1 - t0 * 0.6), 1.5 * s * (1 - t0 * 0.5), 4).translate(sx * w0 * 0.98 * s, y0 + (y0t + 1.0) * s, w0 * 0.98 * s).rotateY(a).translate(cx, 0, cz);
+      const g = new THREE.ConeGeometry(0.35 * s * (1 - t0 * 0.6), 1.5 * s * (1 - t0 * 0.5), 4).translate(sx * w0 * 0.77 * s, y0 + (y0t + 1.0) * s, w0 * 0.77 * s).rotateY(a).translate(cx, 0, cz);
       b.add(P.mos, g);
     }
   }
