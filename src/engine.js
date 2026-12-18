@@ -225,7 +225,7 @@ export class Engine {
     // dynamic clip planes for scenes from 10 m to 40 km
     const d = this.camera.position.distanceTo(this.controls.target);
     const R = this.current?.viewR || 100;
-    this.camera.near = Math.max(0.1, Math.min(d * 0.01, R * 0.02)); this.camera.far = Math.max(d * 60, R * 80, 4000); this.camera.updateProjectionMatrix();
+    this.camera.near = Math.max(0.1, Math.min(d * 0.01, R * 0.02)); this.camera.far = Math.max(d * 60, R * 80, 4000, this.current?.farMin || 0); this.camera.updateProjectionMatrix();
     this.sky.scale.setScalar(this.camera.far * 0.5); this.sky.position.copy(this.camera.position);
     this.stars.position.copy(this.camera.position); this.stars.scale.setScalar(this.camera.far * 0.45);
     this.sky.material.uniforms.time.value = t;
