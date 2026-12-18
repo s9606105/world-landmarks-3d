@@ -43,7 +43,7 @@ async function overpass(q) {
       if (res.ok && text.trimStart().startsWith('{')) { const j = JSON.parse(text); if (!j.remark || !/error|timed out|out of memory/i.test(j.remark)) return j; last = new Error(`${url} remark: ${j.remark}`); }
       else {
         const msg = text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
-        if (/open64|Dispatcher_Client|osm3s_osm_base/.test(msg)) dead.add(url); // Edge case: mirror answers 200 with a broken backend
+        if (/No such file or directory/.test(msg)) dead.add(url); // Edge case: mirror answers 200 with a missing database; a 504 "Dispatcher_Client ... timeout" is only overload
         last = new Error(`${url} HTTP ${res.status}: ${msg.slice(-220)}`);
       }
     } catch (e) { last = e; }
