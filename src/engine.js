@@ -10,6 +10,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { natural, waterNormals, setMaxAnisotropy, setTexSize } from './lib/tex.js';
+import { rng } from './lib/noise.js';
 
 export const QUALITY = {
   ultra: { dpr: 2, ao: true, bloom: true, shadow: 4096, smaa: true, water: 1024, tex: 1024 },
@@ -260,7 +261,8 @@ export class Engine {
 
 function makeStars() {
   const N = 2500, pos = new Float32Array(N * 3);
-  for (let i = 0; i < N; i++) { const u = Math.random(), v = Math.random() * 0.95; const th = u * Math.PI * 2, ph = Math.acos(1 - v); pos.set([Math.sin(ph) * Math.cos(th), Math.cos(ph), Math.sin(ph) * Math.sin(th)], i * 3); }
+  const R = rng(4242); // deterministic sky: same stars every load
+  for (let i = 0; i < N; i++) { const u = R(), v = R() * 0.95; const th = u * Math.PI * 2, ph = Math.acos(1 - v); pos.set([Math.sin(ph) * Math.cos(th), Math.cos(ph), Math.sin(ph) * Math.sin(th)], i * 3); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   const m = new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false });
   const p = new THREE.Points(g, m); p.frustumCulled = false; p.renderOrder = -1; return p;

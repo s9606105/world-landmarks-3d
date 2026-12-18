@@ -11,7 +11,7 @@ import * as M from '../lib/mat.js';
 import { hall, compoundWall, balustradeLine } from '../lib/china.js';
 import { city, trees, scatter, radialTerrain } from '../lib/env.js';
 import { floodlit } from '../lib/lattice.js';
-import { fbm2 } from '../lib/noise.js';
+import { fbm2, rng } from '../lib/noise.js';
 
 const rect = (x0, x1, z0, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 const G = (x, z, cx, cz, sx, sz, h) => h * Math.exp(-(((x - cx) / sx) ** 2 + ((z - cz) / sz) ** 2));
@@ -128,7 +128,8 @@ export async function build() {
   const inner = scatter(900, { r0: 70, r1: 330, seed: 1396, cz: 60, test: (x, z) => palace(x, z) && !(Math.abs(x) < CX + 12 && z > CS - 12 && z < 245) && !(Math.abs(x + 150) < 72 && Math.abs(z - 110) < 64) && !(Math.abs(x) < 75 && z < CS) && Math.abs(x) < 322 && z < 425 });
   g.add(trees(inner.filter((_, i) => i % 2 === 0), { kind: 'conifer', scale: 1.4, seed: 42, color: 0x2f5530 }));
   g.add(trees(inner.filter((_, i) => i % 2 === 1), { kind: 'broadleaf', scale: 1.7, seed: 43, color: 0x557a32 }));
-  const mt = []; for (let i = 0; i < 14000; i++) { const x = -2400 + Math.random() * 3600, z = 450 + Math.random() * 2300; const h = heightAt(x, z); if (h > 10) mt.push([x, h - 0.8, z]); }
+  // seeded, not Math.random: the forest must be identical every load (screenshot baselines, and no reshuffle on revisit)
+  const MR = rng(9171); const mt = []; for (let i = 0; i < 14000; i++) { const x = -2400 + MR() * 3600, z = 450 + MR() * 2300; const h = heightAt(x, z); if (h > 10) mt.push([x, h - 0.8, z]); }
   g.add(trees(mt, { kind: 'conifer', scale: 2.2, seed: 44, color: 0x2c4c2a }));
   void CS; void top;
 
