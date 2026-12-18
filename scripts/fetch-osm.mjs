@@ -3,12 +3,12 @@
 // Use case: run in GitHub Actions (workflow "OSM data"); the site never calls Overpass at runtime, so there is no
 // third-party runtime dependency and the data is versioned with the code. Data (c) OpenStreetMap contributors, ODbL.
 //
-// Run: node scripts/fetch-osm.mjs [id ...]      (no ids = all landmarks in scripts/geo.json)
+// Run: node scripts/fetch-osm.mjs [id ...]      (no ids = all landmarks in src/data/geo.json)
 import fs from 'node:fs';
 import path from 'node:path';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
-const GEO = JSON.parse(fs.readFileSync(path.join(ROOT, 'scripts/geo.json'), 'utf8'));
+const GEO = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/geo.json'), 'utf8'));
 const OUT = path.join(ROOT, 'public/osm');
 const ENDPOINTS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
 const UA = 'world-landmarks-3d-build/1.0';
@@ -33,10 +33,10 @@ function metresPerDeg(lat) {
  */
 async function overpass(q) {
   let last;
-  for (let attempt = 0; attempt < 8; attempt++) {
+  for (let attempt = 0; attempt < 6; attempt++) {
     const url = ENDPOINTS[attempt % ENDPOINTS.length];
     try {
-      const res = await fetch(url, { method: 'POST', headers: { 'User-Agent': UA, 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q) });
+      const res = await fetch(url, { method: 'POST', headers: { 'User-Agent': UA, 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'data=' + encodeURIComponent(q), signal: AbortSignal.timeout(200000) });
       if (res.ok) return await res.json();
       last = new Error(`${url} HTTP ${res.status}`);
     } catch (e) { last = e; }
@@ -99,7 +99,7 @@ async function bake(id) {
   relation["natural"="water"](around:${R + 300},${g.lat},${g.lng});
   way["waterway"="riverbank"](around:${R + 300},${g.lat},${g.lng});
   way["leisure"~"^(park|garden)$"](around:${R},${g.lat},${g.lng});
-  nwr[~"^name(:en|:zh|:ja|:ko)?$"~"${g.name.replace(/"/g, '\\"')}",i](around:700,${g.lat},${g.lng});
+${['name', 'name:en', 'name:zh', 'name:ja', 'name:ko'].map((k) => `  nwr["${k}"~"${g.name.replace(/"/g, '\\"')}",i](around:700,${g.lat},${g.lng});`).join('\n')}
 );
 out geom tags;`;
   const data = await overpass(q);
