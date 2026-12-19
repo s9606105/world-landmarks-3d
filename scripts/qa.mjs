@@ -97,7 +97,7 @@ for (const { id, c } of ids) {
           if (o.intersect) fail(id, view, `OSM buildings cover the landmark at ${o.intersect} probe(s)`);
           if (o.float1) fail(id, view, `OSM walls float > 1 m at ${o.float1}/${o.sampled} corners, e.g. ${JSON.stringify(o.worst)}`);
           if (o.sampled && o.float03 / o.sampled > 0.02) fail(id, view, `OSM walls float > 0.3 m at ${o.float03}/${o.sampled} corners`);
-          if (o.sampled && o.sunk / o.sampled > 0.02) fail(id, view, `OSM buildings sunk into the ground at ${o.sunk}/${o.sampled} corners`);
+          if (o.sampled && o.sunk / o.sampled > 0.02) fail(id, view, `OSM buildings sunk into the ground at ${o.sunk}/${o.sampled} corners, e.g. ${JSON.stringify(o.sunkAt)}`);
         }
         if (FLOAT) {
           const f = await page.evaluate(floatCheck); row.float = { unreached: f.unreached, clusters: f.clusters?.length };

@@ -30,8 +30,13 @@ export function loadOSM(id) {
  * Time: O(1) / Space: O(1)
  */
 function placement(data, cfg) {
-  // Edge case: older bakes could anchor on a far-off feature that merely shares the name; trust only nearby ones
-  const a = data.anchor && cfg.anchor !== false && Math.hypot(data.anchor.x, data.anchor.z) < 600 ? data.anchor : { x: 0, z: 0 };
+  // Why: the anchor maps an OSM feature onto the scene origin (the modelled landmark). Name matches also hit a police
+  // box named after Tokyo Tower 125 m away, an office called One Tower Bridge, or a whole temple precinct whose
+  // centroid is not the pavilion. Trust only building-sized footprints near the reference point, or a node right on it;
+  // otherwise the surveyed lat/lng (origin) is the better anchor.
+  const A = data.anchor, d = A ? Math.hypot(A.x, A.z) : Infinity;
+  const ok = A && cfg.anchor !== false && ((A.area >= 300 && A.area <= 20000 && d < 150) || d < 40);
+  const a = ok ? A : { x: 0, z: 0 };
   const [sx, sz] = cfg.scene || [0, 0]; const yaw = (cfg.yaw || 0) * Math.PI / 180, c = Math.cos(yaw), s = Math.sin(yaw);
   return {
     tx: (x, z) => { const dx = x - a.x, dz = z - a.z; return [sx + dx * c - dz * s, sz + dx * s + dz * c]; },
@@ -330,6 +335,12 @@ export function osmLayer({ data, cfg, country, result, renderer }) {
       if (occupied(x, z, g)) { stats.skippedScene++; return false; }
       gmin = Math.min(gmin, g); gmax = Math.max(gmax, g);
     }
+    // Edge case: the height map has ~2 m texels, so on steep slopes the uphill corner reads low and the house's top
+    // disappears into the hill; raise the base to the highest ground around the real corners
+    for (const [x, z] of poly) for (const [dx, dz] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]]) { const g = G.get(x + dx, z + dz); if (g != null && g - gmin <= 12) gmax = Math.max(gmax, g); }
+    // Edge case: the scene's terrain continues under its water (sea bed, tidal flat); a footprint whose ground is all
+    // below the water line would be a drowned house, so leave it out (piers/over-water halls are modelled by hand)
+    if (waterY != null && gmax < waterY + 0.3) { stats.skippedZone++; return false; }
     if (gmax - gmin > 12) { stats.skippedZone++; return false; } // cliff edge: the scene's terrain disagrees with OSM, leave it
     const a = Math.abs(areaOf(poly)); const kind = isFill ? region.kind : facadeKind(t, h, a, region);
     let wall = col(colour && /^#?[0-9a-f]{6}$/i.test(colour.replace('#', '')) ? '#' + colour.replace('#', '') : region.walls[Math.floor(R() * region.walls.length)], 0.92 + R() * 0.16);

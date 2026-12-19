@@ -47,14 +47,16 @@ export function osmCheck() {
   const targets = []; root.traverse((o) => { if ((o.isMesh || o.isInstancedMesh) && o !== mesh && !o.isInstancedMesh && !(o.userData.veg || o.parent?.userData.veg)) { let p = o, inOsm = false; while (p) { if (p === osm) { inOsm = true; break; } p = p.parent; } if (!inOsm) targets.push(o); } });
   if (E.ground) targets.push(E.ground); if (E.water) targets.push(E.water);
   const feet = []; for (let k = 0; k < P.length / 3; k++) if (U[k * 2 + 1] <= 0 && S[k * 3 + 1] >= 0) feet.push(k);
-  const step = Math.max(1, Math.floor(feet.length / 600)); let sampled = 0, float03 = 0, float1 = 0, sunk = 0; const worst = [];
+  const step = Math.max(1, Math.floor(feet.length / 600)); let sampled = 0, float03 = 0, float1 = 0, sunk = 0; const worst = [], sunkAt = [];
   for (let n = 0; n < feet.length; n += step) {
     const k = feet[n]; const y = P[k * 3 + 1], h = S[k * 3 + 2], y0 = y - U[k * 2 + 1];
-    const o = toW(P[k * 3], y + 3, P[k * 3 + 2]); ray.set(o, new THREE.Vector3(0, -1, 0)); ray.far = 400;
+    // the top surface under this corner, seen from high above: on slopes the uphill feet are rightly buried in the hill
+    // (a probe started a few metres above the foot begins underground and falls through to the sea plane below)
+    ray.set(toW(P[k * 3], y + 400, P[k * 3 + 2]), new THREE.Vector3(0, -1, 0)); ray.far = 1500;
     const hit = ray.intersectObjects(targets, false)[0]; sampled++;
     const g = hit ? hit.point.y : -Infinity; const gap = y - g; // > 0: the wall foot hangs above the ground
     if (gap > 0.3) float03++; if (gap > 1.0) { float1++; if (worst.length < 5) worst.push({ x: +P[k * 3].toFixed(1), z: +P[k * 3 + 2].toFixed(1), gap: +gap.toFixed(2) }); }
-    if (y0 + h < g + 1.5) sunk++; // less than 1.5 m of the building shows above the ground at this corner
+    if (y0 + h < g + 1.5) { sunk++; if (sunkAt.length < 5) sunkAt.push({ x: +P[k * 3].toFixed(1), z: +P[k * 3 + 2].toFixed(1), top: +(y0 + h).toFixed(1), ground: +g.toFixed(1) }); } // < 1.5 m shows above ground here
   }
-  return { osm: true, stats: window.__osm, intersect, sampled, float03, float1, sunk, worst };
+  return { osm: true, stats: window.__osm, intersect, sampled, float03, float1, sunk, worst, sunkAt };
 }
