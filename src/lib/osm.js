@@ -335,9 +335,11 @@ export function osmLayer({ data, cfg, country, result, renderer }) {
       if (occupied(x, z, g)) { stats.skippedScene++; return false; }
       gmin = Math.min(gmin, g); gmax = Math.max(gmax, g);
     }
-    // Edge case: the height map has ~2 m texels, so on steep slopes the uphill corner reads low and the house's top
-    // disappears into the hill; raise the base to the highest ground around the real corners
-    for (const [x, z] of poly) for (const [dx, dz] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]]) { const g = G.get(x + dx, z + dz); if (g != null && g - gmin <= 12) gmax = Math.max(gmax, g); }
+    // Edge case: the height map has ~2 m texels and the samples above sit 0.6 m inside the outline, so on slopes the
+    // real corners can be higher (roof sinks into the hill) or lower (wall foot hangs in the air) than sampled:
+    // stretch the base up and the wall foot down to the ground found around each real corner
+    let gfoot = gmin;
+    for (const [x, z] of poly) for (const [dx, dz] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]]) { const g = groundAt(x + dx, z + dz); const sl = S.get(x + dx, z + dz); if (sl != null && sl < gfoot && gmin - sl <= 12) gfoot = sl; /* sunken plaza / embankment step under an overhanging corner */ if (g == null && waterY != null && gmin - waterY <= 12) gfoot = Math.min(gfoot, waterY - 0.5); /* corner over the river: the wall goes down into the water like a quay */ if (g == null || Math.abs(g - gmin) > 12) continue; gmax = Math.max(gmax, g); gfoot = Math.min(gfoot, g); }
     // Edge case: the scene's terrain continues under its water (sea bed, tidal flat); a footprint whose ground is all
     // below the water line would be a drowned house, so leave it out (piers/over-water halls are modelled by hand)
     if (waterY != null && gmax < waterY + 0.3) { stats.skippedZone++; return false; }
@@ -346,7 +348,7 @@ export function osmLayer({ data, cfg, country, result, renderer }) {
     let wall = col(colour && /^#?[0-9a-f]{6}$/i.test(colour.replace('#', '')) ? '#' + colour.replace('#', '') : region.walls[Math.floor(R() * region.walls.length)], 0.92 + R() * 0.16);
     if (kind === 1) wall = col('#8f9aa3', 0.9 + R() * 0.2);
     const roof = col(roofShape ? region.roofs[Math.floor(R() * region.roofs.length)] : '#8c8a86', 0.85 + R() * 0.2);
-    extrude(M, poly, gmax + mh, gmin - 0.4, h - mh, wall, roof, R(), kind, roofShape);
+    extrude(M, poly, gmax + mh, gfoot - 0.4, h - mh, wall, roof, R(), kind, roofShape);
     let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity; for (const [x, z] of poly) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
     const f = [x0, z0, x1, z1, poly]; foot.push(f); fgAdd(f); return true;
   };
