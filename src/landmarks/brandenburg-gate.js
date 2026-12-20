@@ -96,7 +96,10 @@ export async function build() {
   }
   // ---------- Pariser Platz & approaches ----------
   b.add(pave, prism(rect(-60, 130, -62, 62), -0.02, 0.04, 'top'));
-  for (const s of [-1, 1]) { b.add(lawn, prism(rect(32, 98, s > 0 ? 16 : -46, s > 0 ? 46 : -16), 0.04, 0.12, 'top')); const f = lathe([[0, 0], [4.2, 0], [4.2, 0.6], [3.9, 0.6], [3.9, 0.2], [0, 0.2]], 32); f.translate(65, 0.1, s * 31); b.add(granite, f, { uv: 'box' }); b.add(M.glass(0x6f8fa0, { roughness: 0.05 }), new THREE.CylinderGeometry(3.85, 3.85, 0.1, 32).translate(65, 0.55, s * 31)); }
+  for (const s of [-1, 1]) { b.add(lawn, prism(rect(32, 98, s > 0 ? 16 : -46, s > 0 ? 46 : -16), 0.04, 0.12, 'top')); const f = lathe([[0, 0], [4.2, 0], [4.2, 0.6], [3.9, 0.6], [3.9, 0.2], [0, 0.2]], 32); f.translate(65, 0.1, s * 31); b.add(granite, f, { uv: 'box' }); b.add(M.glass(0x6f8fa0, { roughness: 0.05 }), new THREE.CylinderGeometry(3.85, 3.85, 0.1, 32).translate(65, 0.55, s * 31));
+    // Pariser Platz fountains: a centre bowl and a jet, so the basin reads as a fountain and not a dark disc up close
+    b.add(granite, lathe([[0.5, 0], [0.35, 0.5], [0.3, 0.9], [1.1, 1.1], [1.15, 1.3], [0, 1.3]], 24).translate(65, 0.5, s * 31), { uv: 'box' });
+    b.add(M.glass(0xe8f2f6, { roughness: 0.02 }), lathe([[0.12, 0], [0.08, 1.2], [0.03, 2.0], [0, 2.1]], 12).translate(65, 1.75, s * 31)); }
   b.add(asphalt, prism(rect(-2600, -60, -26, 26), -0.02, 0.05, 'top'));
   b.add(asphalt, prism(rect(130, 2800, -30, 30), -0.02, 0.05, 'top'));
   b.add(asphalt, prism(rect(-60, -30, -900, 900), -0.01, 0.045, 'top'));

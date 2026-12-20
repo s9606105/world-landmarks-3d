@@ -56,7 +56,9 @@
  "kinkakuji": {
   "lat": 35.03937,
   "lng": 135.72923,
-  "name": "金閣|舎利殿|Kinkaku"
+  "name": "金閣|舎利殿|Kinkaku",
+  "fill": false,
+  "keep": 230
  },
  "himeji-castle": {
   "lat": 34.83945,
@@ -282,5 +284,91 @@
   "lat": 51.88457,
   "lng": 4.63902,
   "name": "Kinderdijk|Nederwaard|Overwaard"
+ },
+ "st-peters-basilica": {
+  "lat": 41.90221,
+  "lng": 12.45453,
+  "name": "Basilica di San Pietro|St. Peter's Basilica|Basilica Papale di San Pietro",
+  "yaw": -5
+ },
+ "petra-treasury": {
+  "lat": 30.32221,
+  "lng": 35.45162,
+  "name": "الخزنة|Al-Khazneh|Treasury|Al Khazneh",
+  "anchor": false
+ },
+ "moai-tongariki": {
+  "lat": -27.12573,
+  "lng": -109.27681,
+  "name": "Ahu Tongariki|Tongariki",
+  "anchor": false,
+  "yaw": 0
+ },
+ "table-mountain": {
+  "lat": -33.9628,
+  "lng": 18.4098,
+  "name": "Table Mountain|Tafelberg|Maclear's Beacon",
+  "anchor": false,
+  "radius": 1000,
+  "dem": {
+   "levels": [
+    30000,
+    9000,
+    2600
+   ]
+  }
+ },
+ "matterhorn": {
+  "lat": 45.97639,
+  "lng": 7.65861,
+  "name": "Matterhorn|Monte Cervino|Cervin",
+  "anchor": false,
+  "radius": 1000,
+  "dem": {
+   "levels": [
+    40000,
+    10000,
+    2600
+   ]
+  }
+ },
+ "hallgrimskirkja": {
+  "lat": 64.14197,
+  "lng": -21.92661,
+  "name": "Hallgrímskirkja",
+  "yaw": -150
+ },
+ "belem-tower": {
+  "lat": 38.69157,
+  "lng": -9.21598,
+  "name": "Torre de Belém|Belém Tower"
+ },
+ "atomium": {
+  "lat": 50.89495,
+  "lng": 4.34155,
+  "name": "Atomium"
+ },
+ "hungarian-parliament": {
+  "lat": 47.50712,
+  "lng": 19.04563,
+  "name": "Országház|Hungarian Parliament Building|Parliament"
+ },
+ "shwedagon-pagoda": {
+  "lat": 16.79833,
+  "lng": 96.14944,
+  "name": "ရွှေတိဂုံစေတီတော်|Shwedagon Pagoda|Shwedagon",
+  "anchor": false,
+  "fill": false
+ },
+ "hassan-ii-mosque": {
+  "lat": 33.60847,
+  "lng": -7.6324,
+  "name": "Mosquée Hassan II|Hassan II Mosque|مسجد الحسن الثاني",
+  "anchor": false
+ },
+ "sky-tower": {
+  "lat": -36.84846,
+  "lng": 174.76218,
+  "name": "Sky Tower"
  }
 }

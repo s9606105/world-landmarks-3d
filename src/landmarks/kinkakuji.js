@@ -4,13 +4,15 @@
 import * as THREE from 'three';
 import { Builder, asianRoof, rectRoofRings, tube } from '../lib/geo.js';
 import * as M from '../lib/mat.js';
+import { floodlit } from '../lib/lattice.js';
 import { hipRoof } from '../lib/jp.js';
 import { terrain, trees, scatter } from '../lib/env.js';
 import { fbm2 } from '../lib/noise.js';
 
 export async function build() {
   const g = new THREE.Group(); const b = new Builder();
-  const goldM = M.gold('#e7bb4c', { roughness: 0.25 });
+  // floodlit at night (as at the autumn light-ups): without it the pavilion was a black shape against lit houses
+  const goldM = floodlit(M.gold('#e7bb4c', { roughness: 0.25 }), 0xffc864, 0.55);
   const wood = M.wood('#6a4b33');
   const shutter = M.plaster('#ece6d8');
   const shingle = M.roof('#4a3f37', { pitch: 0.09, course: 0.12, var: 0.2 });

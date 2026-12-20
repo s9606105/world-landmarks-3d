@@ -67,7 +67,7 @@ const REGION = {
   tropic: { walls: ['#e3ddcf', '#d6cfbf', '#c7c2b8', '#e9d9b8', '#cbb79a', '#b9c0c2'], roofs: ['#8d5a44', '#7c7f82', '#a46a4c'], fl: [2, 8], kind: 0 },
   latam: { walls: ['#e8dcc4', '#d9b48c', '#c9a27c', '#efe6d6', '#b8c4bd', '#d8c8a8'], roofs: ['#a35d3c', '#8a8780'], fl: [2, 6], kind: 0 },
 };
-const COUNTRY_REGION = { TW: 'asia', CN: 'asia', KR: 'asia', SG: 'asia', MY: 'tropic', TH: 'tropic', ID: 'tropic', KH: 'tropic', JP: 'japan', FR: 'euroN', DE: 'euroN', RU: 'euroN', GB: 'brick', NL: 'brick', IT: 'euroS', ES: 'euroS', GR: 'euroS', TR: 'euroS', US: 'america', CA: 'america', AU: 'america', BR: 'latam', MX: 'latam', PE: 'latam', EG: 'arid', IN: 'arid', AE: 'gulf' };
+const COUNTRY_REGION = { TW: 'asia', CN: 'asia', KR: 'asia', SG: 'asia', MY: 'tropic', TH: 'tropic', ID: 'tropic', KH: 'tropic', JP: 'japan', FR: 'euroN', DE: 'euroN', RU: 'euroN', GB: 'brick', NL: 'brick', IT: 'euroS', ES: 'euroS', GR: 'euroS', TR: 'euroS', US: 'america', CA: 'america', AU: 'america', BR: 'latam', MX: 'latam', PE: 'latam', EG: 'arid', IN: 'arid', AE: 'gulf', VA: 'euroS', JO: 'arid', CL: 'latam', ZA: 'america', IS: 'euroN', PT: 'euroS', BE: 'brick', HU: 'euroN', CH: 'euroN', MM: 'tropic', MA: 'arid', NZ: 'america', CZ: 'euroN', NP: 'asia', AR: 'latam', CU: 'latam', VN: 'tropic', PH: 'tropic', AT: 'euroN', IE: 'brick', PL: 'euroN', SE: 'euroN', NO: 'euroN', DK: 'brick', FI: 'euroN', TZ: 'arid', KE: 'arid', SA: 'gulf', IR: 'arid', PK: 'arid', LK: 'tropic' };
 
 // facade kinds (shader): 0 punched windows, 1 curtain wall, 2 small house, 3 tall historic windows, 4 industrial, 5 blank (religious/monument), -1 roof
 function facadeKind(t, h, area, region) {
@@ -80,15 +80,20 @@ function facadeKind(t, h, area, region) {
 const SMALL = /^(garage|garages|shed|carport|roof|hut|kiosk|toilets|transformer_tower|service|greenhouse)$/;
 /**
  * Height for a building: OSM height, else levels, else a type/region default.
- * @param {{h?:number, lv?:number, t:string}} b @param {object} region @param {()=>number} R
+ * @param {{h?:number, lv?:number, t:string}} b @param {object} region @param {()=>number} R @param {number} [area] footprint m²
  * @return {number} metres
  */
-function heightOf(b, region, R) {
+function heightOf(b, region, R, area) {
   if (b.h != null && b.h > 1) return b.h;
   if (b.lv != null && b.lv > 0) return b.lv * (region === REGION.euroN || region === REGION.euroS ? 3.4 : 3.2) + 1.2;
   if (SMALL.test(b.t)) return 2.6 + R() * 1.2;
   if (/^(house|detached|semidetached_house|terrace|bungalow|hut|cabin)$/.test(b.t)) return 5.5 + R() * 3;
-  const [f0, f1] = region.fl; return (f0 + Math.floor(R() * (f1 - f0 + 1))) * 3.2 + 1;
+  // Why: most OSM buildings carry no height or levels. A random 2-9 floors for all of them turned Kyoto's low houses
+  // around Kinkaku-ji into towers; footprint size is the best cheap predictor, so small footprints stay low-rise.
+  const [f0, f1] = region.fl; const a = area ?? 400;
+  const hi = a < 120 ? Math.min(f1, 2) : a < 300 ? Math.min(f1, Math.max(f0, 3)) : a < 900 ? Math.min(f1, Math.max(f0 + 1, Math.round((f0 + f1) / 2))) : f1;
+  const lo = Math.min(hi, a < 120 ? 1 : f0);
+  return (lo + Math.floor(R() * (hi - lo + 1))) * 3.2 + 1;
 }
 
 /**
@@ -238,12 +243,17 @@ function facadeMaterial() {
           if (kind > 0.5 && kind < 1.5) glassC = mix(vec3(0.16, 0.24, 0.30), vec3(0.30, 0.36, 0.40), fract(seed * 5.1));
           diffuseColor.rgb = mix(diffuseColor.rgb, glassC, inWin);
           float r = h21(vec2(bx + seed * 97.0, fl + seed * 13.0));
-          wLit = mix(inWin * 0.32, inWin * step(r, shop ? 0.85 : 0.42) * (0.55 + 0.45 * fract(r * 17.0)), detail);
+          // far: the average glow of lit bays, varied per building; a flat 0.32 made distant glass towers read as solid
+          // glowing slabs at night (Tokyo). 0.42 lit x 0.775 mean brightness ~ 0.33 up close, so ~0.12-0.3 far is in line.
+          float farLit = inWin * mix(0.12, 0.30, fract(seed * 11.3)) * (kind > 0.5 && kind < 1.5 ? 0.12 : 1.0);
+          // glass towers: offices at night keep far fewer bays lit, and their dense small bays alias into a solid glow
+          float litP = shop ? 0.85 : (kind > 0.5 && kind < 1.5 ? 0.16 : 0.42);
+          wLit = mix(farLit, inWin * step(r, litP) * (0.55 + 0.45 * fract(r * 17.0)), detail);
         }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.18, wWin);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance *= wLit;');
   };
-  m.customProgramCacheKey = () => 'osm-facade-4';
+  m.customProgramCacheKey = () => 'osm-facade-6';
   return (facadeMat = m);
 }
 
@@ -323,6 +333,30 @@ export function osmLayer({ data, cfg, country, result, renderer }) {
   const zoneOK = (x, z) => Math.hypot(x - center[0], z - center[1]) <= Rz;
 
   const inFoot = (x, z) => near(x, z).some(([x0, z0, x1, z1, p]) => x > x0 - 1 && x < x1 + 1 && z > z0 - 1 && z < z1 + 1 && pip(x, z, p));
+  // --- keep the opening view clear -----------------------------------------------------------------------------
+  // Why: real cities put tall blocks between the default camera and the landmark (Brandenburg Gate on a phone was
+  // hidden behind a 6-storey OSM block). Model the sight line from the authored camera (and from the farther phone
+  // pull-back) to the lower third of the landmark, and leave out any footprint that would rise into it.
+  const cam = result.camera || {}; const fs = F.getSize(new THREE.Vector3()), fc = F.getCenter(new THREE.Vector3());
+  const views = [cam, cam.portrait ? { ...cam, ...cam.portrait } : null].filter(Boolean);
+  const sight = views.flatMap((cv) => {
+    const az = THREE.MathUtils.degToRad(cv.az ?? 35), el = THREE.MathUtils.degToRad(cv.el ?? 18);
+    const T = cv.target ? new THREE.Vector3(...cv.target) : new THREE.Vector3(fc.x, fs.y * 0.38, fc.z);
+    const dist = cv.dist || Math.max(fs.x, fs.y, fs.z) * 0.6 * 2.6;
+    // authored az: mirrorNorth() turns it into 180 - az in the z-south world, which is +cos(az) back in this z-north frame
+    const dx = Math.sin(az) * Math.cos(el), dz = Math.cos(az) * Math.cos(el), dy = Math.sin(el);
+    const aimY = Math.min(T.y, F.min.y + fs.y * 0.3);
+    return [1, 2.2].map((k) => ({ cx: T.x + dx * dist * k, cz: T.z + dz * dist * k, cy: T.y + dy * dist * k, tx: T.x, tz: T.z, ty: aimY, half: Math.max(fs.x, fs.z) * 0.5 + 6 }));
+  });
+  /** @return {boolean} true when a footprint rising to `top` would cut a sight line. Time: O(views · vertices) */
+  const blocksView = (poly, top) => sight.some((v) => {
+    const ux = v.tx - v.cx, uz = v.tz - v.cz, L = Math.hypot(ux, uz) || 1;
+    return poly.some(([x, z]) => {
+      const t = ((x - v.cx) * ux + (z - v.cz) * uz) / (L * L); if (t <= 0.02 || t >= 1) return false;
+      const lat = Math.abs((x - v.cx) * uz - (z - v.cz) * ux) / L; if (lat > v.half * t + 4) return false; // wedge widens toward the landmark
+      return top > v.cy + (v.ty - v.cy) * t;
+    });
+  });
   const place = (poly, h, mh, t, colour, roofShape, isFill) => {
     // sample the footprint: centroid + vertices (pulled 0.6 m inward) for the scene and ground checks
     const [cx, cz] = centroidOf(poly); const pts = [[cx, cz], ...poly.map(([x, z]) => [x + (cx - x) * Math.min(0.6 / (Math.hypot(cx - x, cz - z) || 1), 0.5), z + (cz - z) * Math.min(0.6 / (Math.hypot(cx - x, cz - z) || 1), 0.5)])];
@@ -352,6 +386,7 @@ export function osmLayer({ data, cfg, country, result, renderer }) {
     let wall = col(colour && /^#?[0-9a-f]{6}$/i.test(colour.replace('#', '')) ? '#' + colour.replace('#', '') : region.walls[Math.floor(R() * region.walls.length)], 0.92 + R() * 0.16);
     if (kind === 1) wall = col('#8f9aa3', 0.9 + R() * 0.2);
     const roof = col(roofShape ? region.roofs[Math.floor(R() * region.roofs.length)] : '#8c8a86', 0.85 + R() * 0.2);
+    if (blocksView(poly, gmax + h)) { stats.skippedView = (stats.skippedView || 0) + 1; return false; }
     extrude(M, poly, gmax + mh, gfoot - 0.4, h - mh, wall, roof, R(), kind, roofShape);
     let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity; for (const [x, z] of poly) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
     const f = [x0, z0, x1, z1, poly]; foot.push(f); fgAdd(f); return true;
@@ -361,7 +396,7 @@ export function osmLayer({ data, cfg, country, result, renderer }) {
     if (b.n) continue; // the landmark itself: the scene models it
     const poly = []; for (let i = 0; i < b.p.length; i += 2) poly.push(tx(b.p[i], b.p[i + 1]));
     if (poly.length < 3) continue; if (areaOf(poly) < 0) poly.reverse();
-    const h = heightOf(b, region, R); if (h <= (b.mh || 0) + 0.5) continue;
+    const h = heightOf(b, region, R, Math.abs(areaOf(poly))); if (h <= (b.mh || 0) + 0.5) continue;
     const rs = /^(gabled|hipped|pyramidal|half-hipped|gambrel|mansard)$/.test(b.rs || '') ? (b.rs === 'gabled' ? 'gabled' : 'hipped') : ((/^(house|detached|semidetached_house|bungalow|farm|cabin)$/.test(b.t) && region !== REGION.america && region !== REGION.arid && region !== REGION.gulf) ? 'hipped' : null);
     if (place(poly, h, b.mh || 0, b.t, b.c, rs && h < 14 ? rs : null, false)) stats.osm++;
   }
@@ -387,7 +422,9 @@ export function osmLayer({ data, cfg, country, result, renderer }) {
   }
 
   // ---- procedural blocks where OSM has streets but no buildings (sparse mapping), never on roads/water/parks/scene ----
-  if (cfg.fill !== false) {
+  // Why: filler stands in for missing blocks of a real town; where OSM maps almost no buildings at all (Stonehenge,
+  // Golden Gate, Liberty Island) the place is countryside or parkland, and filler grew a town around the stones
+  if (cfg.fill === true || (cfg.fill !== false && data.b.length >= 150)) {
     const cell = 60, occ = new Set();
     for (const [x0, z0, x1, z1] of foot) for (let i = Math.floor(x0 / cell); i <= Math.floor(x1 / cell); i++) for (let j = Math.floor(z0 / cell); j <= Math.floor(z1 / cell); j++) occ.add(i * 100003 + j);
     const lot = 17; const n = Math.ceil(Rz / lot);
@@ -402,7 +439,8 @@ export function osmLayer({ data, cfg, country, result, renderer }) {
         return best || [0, 1]; })());
       const ca = Math.cos(a), sa = Math.sin(a); const poly = [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].map(([u, v]) => [x + u * ca - v * sa, z + u * sa + v * ca]);
       if (poly.some(([px, pz]) => seg.clear(px, pz) < 2.5) || [[x, z], ...poly].some(([px, pz]) => near(px, pz).some(([a0, b0, a1, b1]) => px > a0 - 1.5 && px < a1 + 1.5 && pz > b0 - 1.5 && pz < b1 + 1.5))) continue;
-      const [f0, f1] = region.fl; const h = (f0 + Math.floor(R() * (f1 - f0 + 1))) * 3.2 + 1;
+      // filler stands for an ordinary street-front building, sized like a mid footprint (no surprise towers)
+      const h = heightOf({ t: 'yes' }, region, R, 250);
       if (place(poly, h, 0, 'yes', null, null, true)) stats.fill++;
     }
   }

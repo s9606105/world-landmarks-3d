@@ -129,11 +129,16 @@ export class Engine {
     this.sun.color.copy(white).lerp(warm, dusk);
     this.sun.intensity = 3.4 * (1 - night) * THREE.MathUtils.clamp(elevDeg / 6 + 0.25, 0, 1);
     if (night > 0.95) { // moonlight
-      this.sun.color.set(0x9fb4ff); this.sun.intensity = 0.5; dir.set(-0.4, 0.7, -0.4).normalize(); this.sunDir = dir;
+      // Why 1.1: at 0.5 unlit landmarks (Kinkaku-ji, Machu Picchu, Stonehenge) sank into black; a full-moon key keeps
+      // their form readable while lit windows and floodlights still dominate
+      this.sun.color.set(0x9fb4ff); this.sun.intensity = 1.1; dir.set(-0.3, 0.9, -0.3).normalize(); /* high moon: a low one left valleys (Machu Picchu) in mountain shadow */ this.sunDir = dir;
     }
-    this.hemi.intensity = 0.25 + (1 - night) * 0.25; this.hemi.color.set(night > 0.5 ? 0x34466e : 0xbfd8ff);
+    const nb = this.current?.nightBoost ?? 1; // per scene: dark, unlit sites (forested Andes) need more moon fill to read
+    this.hemi.intensity = 0.25 + (1 - night) * 0.25 + night * 0.2 * nb; if (night > 0.95) this.sun.intensity *= Math.sqrt(nb); this.hemi.color.set(night > 0.5 ? 0x3a4f7c : 0xbfd8ff);
     const fogDay = new THREE.Color(0xc5d5e4), fogDusk = new THREE.Color(0xd8b394), fogNight = new THREE.Color(0x0b1220);
     this.scene.fog.color.copy(fogDay).lerp(fogDusk, dusk * (1 - night)).lerp(fogNight, night);
+    // night fog is near-black: at day density it swallowed whole valleys (Machu Picchu), so thin it with the light
+    if (this.fogBase) this.scene.fog.density = this.fogBase * (1 - 0.5 * night);
     this.stars.material.opacity = night;
     this.renderer.toneMappingExposure = 0.72 + night * 0.35;
     // day: bloom off (the HDR sun disk smears a white veil over wide views); night: glow on lit windows
@@ -195,7 +200,7 @@ export class Engine {
     }
     if (result.water) this.addWater(result.water);
     // fog density so far distance fades: visible ~ 30 R
-    this.scene.fog.density = result.fogDensity ?? (1.6 / (R * 45));
+    this.fogBase = result.fogDensity ?? (1.6 / (R * 45)); this.scene.fog.density = this.fogBase * (1 - 0.5 * (this.night || 0));
     // camera
     const portrait = this.camera.aspect < 1.2;
     const cv0 = result.camera || {}; const cv = portrait && cv0.portrait ? { ...cv0, ...cv0.portrait } : cv0;

@@ -9,6 +9,11 @@ export const COUNTRIES = {
   SG: { zh: '新加坡', en: 'Singapore', flag: '🇸🇬' }, MY: { zh: '馬來西亞', en: 'Malaysia', flag: '🇲🇾' }, CA: { zh: '加拿大', en: 'Canada', flag: '🇨🇦' },
   KR: { zh: '韓國', en: 'South Korea', flag: '🇰🇷' }, TR: { zh: '土耳其', en: 'Türkiye', flag: '🇹🇷' }, MX: { zh: '墨西哥', en: 'Mexico', flag: '🇲🇽' },
   TH: { zh: '泰國', en: 'Thailand', flag: '🇹🇭' }, ID: { zh: '印尼', en: 'Indonesia', flag: '🇮🇩' }, NL: { zh: '荷蘭', en: 'Netherlands', flag: '🇳🇱' },
+  VA: { zh: '梵蒂岡', en: 'Vatican City', flag: '🇻🇦' }, JO: { zh: '約旦', en: 'Jordan', flag: '🇯🇴' }, CL: { zh: '智利', en: 'Chile', flag: '🇨🇱' },
+  ZA: { zh: '南非', en: 'South Africa', flag: '🇿🇦' }, CH: { zh: '瑞士', en: 'Switzerland', flag: '🇨🇭' },
+  IS: { zh: '冰島', en: 'Iceland', flag: '🇮🇸' }, PT: { zh: '葡萄牙', en: 'Portugal', flag: '🇵🇹' }, BE: { zh: '比利時', en: 'Belgium', flag: '🇧🇪' },
+  HU: { zh: '匈牙利', en: 'Hungary', flag: '🇭🇺' }, MM: { zh: '緬甸', en: 'Myanmar', flag: '🇲🇲' },
+  MA: { zh: '摩洛哥', en: 'Morocco', flag: '🇲🇦' }, NZ: { zh: '紐西蘭', en: 'New Zealand', flag: '🇳🇿' },
 };
 
 // h: headline height text; facts: short list of the dimensions the model is built to.
@@ -64,6 +69,18 @@ export const LANDMARKS = [
   { id: 'wat-arun', c: 'TH', zh: '鄭王廟', en: 'Wat Arun', city: '曼谷', year: '19 世紀', h: '約 70 m', facts: ['中央高棉式佛塔約 70 m', '四座小塔環繞', '表面鑲嵌彩色瓷片'], desc: '湄南河畔的黎明寺，佛塔表面以中國瓷片拼貼而成。' },
   { id: 'borobudur', c: 'ID', zh: '婆羅浮屠', en: 'Borobudur', city: '中爪哇', year: '9 世紀', h: '35 m', facts: ['底邊 123 m 見方', '六層方台＋三層圓台', '72 座鐘形舍利塔'], desc: '世界最大的佛教寺廟，整體呈曼荼羅形制。' },
   { id: 'kinderdijk', c: 'NL', zh: '小孩堤防風車群', en: 'Kinderdijk Windmills', city: '南荷蘭省', year: '1740', h: '約 28 m', facts: ['19 座 18 世紀排水風車', '風車沿運河排列'], desc: '荷蘭治水的象徵，風車群將低地積水抽入河中。' },
+  { id: 'st-peters-basilica', c: 'VA', zh: '聖伯多祿大殿', en: "St. Peter's Basilica", city: '梵蒂岡城', year: '1626', h: '136.6 m', facts: ['圓頂十字架頂端 136.57 m', '立面寬 114.7 m、頂上 13 尊聖像', '貝尼尼柱廊 284 根柱、140 尊雕像'], desc: '天主教最重要的教堂之一，米開朗基羅設計的圓頂是羅馬天際線的焦點；前方的聖伯多祿廣場由貝尼尼以兩道弧形柱廊圍出。' },
+  { id: 'petra-treasury', c: 'JO', zh: '佩特拉卡茲尼神殿', en: 'Al-Khazneh, Petra', city: '馬安省 佩特拉', year: '1 世紀', h: '39.5 m', facts: ['立面高約 39.5 m、寬 25.3 m', '整面由玫瑰色砂岩直接鑿出', '上層中央圓亭頂有 3.5 m 石甕'], desc: '納巴泰人在峭壁上鑿出的陵墓立面，穿過 1.2 公里長的蛇道峽谷後豁然出現，是佩特拉最著名的景象。' },
+  { id: 'moai-tongariki', c: 'CL', zh: '東加利基摩艾石像', en: 'Ahu Tongariki Moai', city: '復活節島', year: '約 1250–1500', h: '最高 8.7 m', facts: ['15 尊摩艾立於長約 100 m 的石台上', '最高 8.7 m、約 86 公噸', '背對太平洋、面向內陸'], desc: '復活節島最大的祭祀石台，1960 年海嘯後於 1990 年代修復；石像以拉諾拉拉庫火山的凝灰岩雕成。' },
+  { id: 'table-mountain', c: 'ZA', zh: '桌山', en: 'Table Mountain', city: '開普敦', year: '—', h: '1,086 m', facts: ['最高點麥克利爾燈塔 1,086 m', '平頂台地長約 3 km', '纜車自 363 m 升至 1,067 m'], desc: '開普敦背後的平頂砂岩山，北面是近乎垂直的峭壁，雲層常像桌布般覆在山頂。' },
+  { id: 'matterhorn', c: 'CH', zh: '馬特洪峰', en: 'Matterhorn', city: '瓦萊州 采爾馬特', year: '—', h: '4,478 m', facts: ['海拔 4,478 m', '四面四稜的金字塔形山峰', '1865 年首登（荷恩里稜）'], desc: '瑞士與義大利邊界上的金字塔形高峰，四面岩壁各高約千米，是阿爾卑斯山的象徵。' },
+  { id: 'hallgrimskirkja', c: 'IS', zh: '哈爾格林姆教堂', en: 'Hallgrímskirkja', city: '雷克雅維克', year: '1986', h: '74.5 m', facts: ['塔高 74.5 m，冰島最高的教堂', '兩翼階梯狀柱列模仿玄武岩柱', '1945 年動工、1986 年完工'], desc: '雷克雅維克的地標教堂，立面層層下降的混凝土柱列取材自冰島瀑布旁的玄武岩柱，門前立著萊夫·艾瑞克森像。' },
+  { id: 'belem-tower', c: 'PT', zh: '貝倫塔', en: 'Belém Tower', city: '里斯本', year: '1519', h: '30 m', facts: ['塔高約 30 m、四層', '六角形稜堡伸入特茹河', '曼努埃爾式雕飾：繩紋、渾天儀、基督騎士團十字'], desc: '大航海時代守護里斯本港口的要塞，是曼努埃爾風格建築的代表作。' },
+  { id: 'atomium', c: 'BE', zh: '原子塔', en: 'Atomium', city: '布魯塞爾', year: '1958', h: '102 m', facts: ['高 102 m', '9 顆直徑 18 m 的不鏽鋼球', '鐵晶體單位晶格放大 1,650 億倍'], desc: '1958 年世界博覽會的主建築，以體心立方的鐵晶格為造型，球體間以管道與電扶梯相連。' },
+  { id: 'hungarian-parliament', c: 'HU', zh: '匈牙利國會大廈', en: 'Hungarian Parliament Building', city: '布達佩斯', year: '1904', h: '96 m', facts: ['沿多瑙河長 268 m、深 123 m', '中央圓頂高 96 m', '新哥德式，屋頂有 365 座尖塔'], desc: '佇立在多瑙河東岸的新哥德式國會大廈，是匈牙利最大的建築，夜間燈光倒映河面尤其著名。' },
+  { id: 'shwedagon-pagoda', c: 'MM', zh: '仰光大金寺', en: 'Shwedagon Pagoda', city: '仰光', year: '6–10 世紀（傳說更早）', h: '99 m', facts: ['佛塔高約 99 m，立於高 58 m 的聖丁固達山', '塔身貼金，頂端寶傘鑲有鑽石寶珠', '基座環繞 64 座小佛塔'], desc: '緬甸最神聖的佛塔，金色塔身矗立在仰光市中心的小山上，四面皆有長廊階梯登頂。' },
+  { id: 'hassan-ii-mosque', c: 'MA', zh: '哈桑二世清真寺', en: 'Hassan II Mosque', city: '卡薩布蘭卡', year: '1993', h: '210 m', facts: ['宣禮塔高 210 m，非洲最高宗教建築', '禮拜大殿約 200 × 100 m，中央屋頂可開啟', '部分建於大西洋上的填海地'], desc: '建在大西洋岸邊的巨大清真寺，宣禮塔以大理石與綠色馬賽克磚裝飾，夜間塔頂雷射指向麥加。' },
+  { id: 'sky-tower', c: 'NZ', zh: '天空塔', en: 'Sky Tower', city: '奧克蘭', year: '1997', h: '328 m', facts: ['高 328 m', '主觀景台 186 m、旋轉餐廳 190 m', '天空甲板 220 m'], desc: '奧克蘭市中心的電視與觀景塔，曾是南半球最高的獨立結構，可從 192 m 高空跳塔。' },
 ];
 
 const modules = import.meta.glob('../landmarks/*.js');

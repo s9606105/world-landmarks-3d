@@ -237,6 +237,6 @@ export async function build() {
     group: g, ground: null,
     water: { size: 9000, y: -462, color: 0x5d5a42, distortion: 2.5 },
     camera: { dist: 560, el: 12, az: 196, target: [-25, 55, 110], min: 15, max: 12000, fov: 42 },
-    focus: new THREE.Box3(new THREE.Vector3(-120, -20, -300), new THREE.Vector3(120, 290, 560)), shadowRadius: 480, fogDensity: 1 / 3600, personAt: [-1, GY + 0.3, GZ + 8],
+    focus: new THREE.Box3(new THREE.Vector3(-120, -20, -300), new THREE.Vector3(120, 290, 560)), shadowRadius: 480, fogDensity: 1 / 3600, nightBoost: 4, personAt: [-1, GY + 0.3, GZ + 8],
   };
 }
