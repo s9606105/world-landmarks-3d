@@ -17,7 +17,7 @@ export async function build() {
   const pyr = (x, z) => { const a = Math.atan2(z, x); const d = Math.hypot(x, z); const face = 1 + 0.18 * Math.abs(Math.cos(2 * (a - Math.PI / 4))); return Math.max(1800, H - d * 1.15 * face) + fbm2(x / 900, z / 900, 4) * 160; };
   const sharpen = (x, z) => { const d = Math.hypot(x, z); return d < 420 ? (H - 4354) * Math.pow(1 - d / 420, 1.6) : 0; };
   const hr = dem ? (x, z) => dem.height(x, z) + sharpen(x, z) + ridged2(x / 160, z / 160, 3) * 6 * Math.min(1, Math.hypot(x, z) / 600) : pyr;
-  const ter = radialTerrain({ rMax: 40000, rings: 380, segs: 560, power: 2.3, heightFn: hr, layers: { low: 'grass', mid: 'rock', high: 'snow', snowLine: 3050, snowBlend: 260, rockSlope: 0.3, snowSlope: 0.22, lowScale: 4, midScale: 1.2 } });
+  const ter = radialTerrain({ rMax: 40000, rings: 380, segs: 560, power: 2.3, heightFn: hr, layers: { low: 'grass', mid: 'rock', high: 'snow', snowLine: 3050, snowBlend: 260, rockSlope: 0.3, snowSlope: 0.22, rockLine: 2700, lowScale: 4, midScale: 1.2 } });
   ter.material.color.set(0xd8d4c8); g.add(ter);
   // Zermatt: chalets on the valley floor
   const zc = [7000, 4900]; const zy = hr(zc[0], zc[1]);

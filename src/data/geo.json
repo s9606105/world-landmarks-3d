@@ -370,5 +370,33 @@
   "lat": -36.84846,
   "lng": 174.76218,
   "name": "Sky Tower"
+ },
+ "charles-bridge": {
+  "lat": 50.08647,
+  "lng": 14.41141,
+  "name": "Karlův most|Charles Bridge",
+  "anchor": false,
+  "yaw": 0
+ },
+ "boudhanath": {
+  "lat": 27.72148,
+  "lng": 85.36203,
+  "name": "बौद्धनाथ|Boudhanath|Bouddhanath Stupa|Boudha Stupa",
+  "anchor": false,
+  "keep": 75
+ },
+ "kilimanjaro": {
+  "lat": -3.0758,
+  "lng": 37.3533,
+  "name": "Kilimanjaro|Uhuru Peak|Kibo",
+  "anchor": false,
+  "radius": 1000,
+  "dem": {
+   "levels": [
+    60000,
+    14000,
+    3200
+   ]
+  }
  }
 }

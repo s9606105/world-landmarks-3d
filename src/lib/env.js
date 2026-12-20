@@ -146,16 +146,16 @@ export function terrain({ size = 4000, seg = 256, heightFn, layers = {}, center 
   const mesh = new THREE.Mesh(geo, mat); mesh.receiveShadow = true; mesh.castShadow = true; mesh.userData.terrain = true; return mesh;
 }
 // layers: { low: 'grass', mid: 'rock', high: 'snow', snowLine, snowBlend, rockSlope }
-export function terrainMaterial({ low = 'grass', mid = 'rock', high = null, snowLine = 1e9, snowBlend = 100, rockSlope = 0.6, lowScale = 1, midScale = 1, snowSlope = 0.55 } = {}) {
+export function terrainMaterial({ low = 'grass', mid = 'rock', high = null, snowLine = 1e9, snowBlend = 100, rockSlope = 0.6, lowScale = 1, midScale = 1, snowSlope = 0.55, rockLine = 1e9 } = {}) {
   const A = T.natural(low), B = T.natural(mid), C = high ? T.natural(high) : null;
   const mat = new THREE.MeshStandardMaterial({ map: A.map, roughness: 0.95, metalness: 0 });
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.mapB = { value: B.map }; sh.uniforms.mapC = { value: (C || B).map };
     sh.uniforms.repA = { value: 1 / A.physical / lowScale }; sh.uniforms.repB = { value: 1 / B.physical / midScale }; sh.uniforms.repC = { value: 1 / (C || B).physical };
-    sh.uniforms.snowLine = { value: snowLine }; sh.uniforms.snowSlope = { value: snowSlope }; sh.uniforms.snowBlend = { value: snowBlend }; sh.uniforms.rockSlope = { value: rockSlope };
+    sh.uniforms.snowLine = { value: snowLine }; sh.uniforms.snowSlope = { value: snowSlope }; sh.uniforms.rockLine = { value: rockLine }; sh.uniforms.snowBlend = { value: snowBlend }; sh.uniforms.rockSlope = { value: rockSlope };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos; varying vec3 vWNor;')
       .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWPos = (modelMatrix * vec4(transformed,1.0)).xyz; vWNor = normalize(mat3(modelMatrix) * objectNormal);');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos; varying vec3 vWNor; uniform sampler2D mapB; uniform sampler2D mapC; uniform float repA, repB, repC, snowLine, snowBlend, rockSlope, snowSlope;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos; varying vec3 vWNor; uniform sampler2D mapB; uniform sampler2D mapC; uniform float repA, repB, repC, snowLine, snowBlend, rockSlope, snowSlope, rockLine;')
       .replace('#include <map_fragment>', `
         vec2 wuv = vWPos.xz;
         vec3 ca = texture2D(map, wuv*repA).rgb * 0.6 + texture2D(map, wuv*repA*0.13).rgb*0.4;
@@ -167,8 +167,9 @@ export function terrainMaterial({ low = 'grass', mid = 'rock', high = null, snow
         vec3 cc = texture2D(mapC, wuv*repC).rgb;
         float slope = 1.0 - clamp(vWNor.y, 0.0, 1.0);
         float rock = smoothstep(rockSlope - 0.12, rockSlope + 0.08, slope);
+        rock = max(rock, smoothstep(rockLine - 250.0, rockLine + 250.0, vWPos.y)); // above the vegetation line: bare rock / alpine desert
         vec3 col = mix(ca, cb, rock);
-        float snow = smoothstep(snowLine - snowBlend, snowLine + snowBlend, vWPos.y + (fract(sin(dot(floor(wuv*0.02), vec2(12.9898,78.233)))*43758.5)-0.5)*snowBlend*0.8) * (1.0 - smoothstep(snowSlope, snowSlope + 0.3, slope));
+        float snow = smoothstep(snowLine - snowBlend, snowLine + snowBlend, vWPos.y + (sin(wuv.x*0.013 + sin(wuv.y*0.007)*2.0) + sin(wuv.y*0.017 + sin(wuv.x*0.009)*2.0) + 0.5*sin((wuv.x+wuv.y)*0.041))*0.2*snowBlend) * (1.0 - smoothstep(snowSlope, snowSlope + 0.3, slope));
         col = mix(col, cc, snow);
         diffuseColor.rgb *= col;`);
   };

@@ -14,6 +14,7 @@ export const COUNTRIES = {
   IS: { zh: '冰島', en: 'Iceland', flag: '🇮🇸' }, PT: { zh: '葡萄牙', en: 'Portugal', flag: '🇵🇹' }, BE: { zh: '比利時', en: 'Belgium', flag: '🇧🇪' },
   HU: { zh: '匈牙利', en: 'Hungary', flag: '🇭🇺' }, MM: { zh: '緬甸', en: 'Myanmar', flag: '🇲🇲' },
   MA: { zh: '摩洛哥', en: 'Morocco', flag: '🇲🇦' }, NZ: { zh: '紐西蘭', en: 'New Zealand', flag: '🇳🇿' },
+  CZ: { zh: '捷克', en: 'Czechia', flag: '🇨🇿' }, NP: { zh: '尼泊爾', en: 'Nepal', flag: '🇳🇵' }, TZ: { zh: '坦尚尼亞', en: 'Tanzania', flag: '🇹🇿' },
 };
 
 // h: headline height text; facts: short list of the dimensions the model is built to.
@@ -81,6 +82,9 @@ export const LANDMARKS = [
   { id: 'shwedagon-pagoda', c: 'MM', zh: '仰光大金寺', en: 'Shwedagon Pagoda', city: '仰光', year: '6–10 世紀（傳說更早）', h: '99 m', facts: ['佛塔高約 99 m，立於高 58 m 的聖丁固達山', '塔身貼金，頂端寶傘鑲有鑽石寶珠', '基座環繞 64 座小佛塔'], desc: '緬甸最神聖的佛塔，金色塔身矗立在仰光市中心的小山上，四面皆有長廊階梯登頂。' },
   { id: 'hassan-ii-mosque', c: 'MA', zh: '哈桑二世清真寺', en: 'Hassan II Mosque', city: '卡薩布蘭卡', year: '1993', h: '210 m', facts: ['宣禮塔高 210 m，非洲最高宗教建築', '禮拜大殿約 200 × 100 m，中央屋頂可開啟', '部分建於大西洋上的填海地'], desc: '建在大西洋岸邊的巨大清真寺，宣禮塔以大理石與綠色馬賽克磚裝飾，夜間塔頂雷射指向麥加。' },
   { id: 'sky-tower', c: 'NZ', zh: '天空塔', en: 'Sky Tower', city: '奧克蘭', year: '1997', h: '328 m', facts: ['高 328 m', '主觀景台 186 m、旋轉餐廳 190 m', '天空甲板 220 m'], desc: '奧克蘭市中心的電視與觀景塔，曾是南半球最高的獨立結構，可從 192 m 高空跳塔。' },
+  { id: 'charles-bridge', c: 'CZ', zh: '查理大橋', en: 'Charles Bridge', city: '布拉格', year: '1402', h: '橋長 516 m', facts: ['長 516 m、寬約 9.5 m，16 座拱', '橋欄上 30 尊巴洛克雕像', '東端舊城橋塔約 47 m'], desc: '橫跨伏爾塔瓦河的哥德式石橋，連接舊城與小城區，兩端各有橋塔，橋上雕像林立。' },
+  { id: 'boudhanath', c: 'NP', zh: '博達哈大佛塔', en: 'Boudhanath Stupa', city: '加德滿都', year: '14 世紀（現貌）', h: '36 m', facts: ['高約 36 m，曼陀羅基座寬約 100 m', '塔頂四面繪有佛眼', '13 層金色塔尖象徵覺悟之路'], desc: '世界最大的覆缽式佛塔之一，是尼泊爾藏傳佛教的中心，塔頂經幡四射，信眾順時針繞行。' },
+  { id: 'kilimanjaro', c: 'TZ', zh: '吉力馬札羅山', en: 'Mount Kilimanjaro', city: '乞力馬札羅區', year: '—', h: '5,895 m', facts: ['烏呼魯峰海拔 5,895 m，非洲最高峰', '世界最高的獨立山峰，自草原拔升約 4,900 m', '山頂火口緣仍有殘存冰原'], desc: '赤道附近的巨大火山，由基博、馬文濟與希拉三座火山錐組成，從安博塞利草原望去最為壯觀。' },
 ];
 
 const modules = import.meta.glob('../landmarks/*.js');
