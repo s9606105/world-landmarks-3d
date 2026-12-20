@@ -1,7 +1,11 @@
 name: OSM data
 # Bakes OpenStreetMap buildings/roads/water around each landmark into public/osm/*.json and commits them.
-# Manual only: the site never queries Overpass at runtime.
+# Manual or every 6 h until complete: the site never queries Overpass at runtime.
 on:
+  # Why: public Overpass servers are overloaded and each run only bakes a few landmarks before timing out, so keep
+  # retrying the missing ones (Ting's go, 2026-12-20). Stops itself once all are baked; new data still has to pass the QA gate.
+  schedule:
+    - cron: '17 */6 * * *'
   workflow_dispatch:
     inputs:
       ids:
@@ -27,9 +31,19 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Stop the schedule once every landmark is baked
+        id: left
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(node -e "const g=require('./src/data/geo.json'),fs=require('fs');console.log(Object.keys(g).filter(k=>!k.startsWith('_')&&!fs.existsSync('public/osm/'+k+'.json')).length)")
+          echo "missing=$n" >> "$GITHUB_OUTPUT"; echo "$n landmark(s) without OSM data"
+          if [ "$n" = 0 ] && [ "${{ github.event_name }}" = schedule ]; then gh workflow disable osm-data.yml; fi
       - name: Fetch from Overpass
-        run: node scripts/fetch-osm.mjs ${{ github.event.inputs.missing == 'true' && '--missing' || '' }} ${{ github.event.inputs.ids }}
+        if: github.event_name != 'schedule' || steps.left.outputs.missing != '0'
+        run: node scripts/fetch-osm.mjs ${{ (github.event_name == 'schedule' || github.event.inputs.missing == 'true') && '--missing' || '' }} ${{ github.event.inputs.ids }}
       - name: Commit data
+        id: commit
         if: always()
         run: |
           git config user.name "github-actions[bot]"
@@ -39,11 +53,12 @@ jobs:
           git commit -m "OSM data refresh (© OpenStreetMap contributors, ODbL)"
           git pull --rebase
           git push
+          echo "pushed=1" >> "$GITHUB_OUTPUT"
       # Why: a push made with GITHUB_TOKEN never triggers the deploy workflow, and new OSM data changes every
       # affected scene, so redeploy and re-baseline the screenshots. Floating/overlap/budget checks still gate it.
+      # Edge case: only when this run pushed data (HEAD can still be an older data commit on a run that found nothing)
       - name: Redeploy with new data
-        if: always()
+        if: always() && steps.commit.outputs.pushed == '1'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          if git log -1 --format=%s | grep -q "OSM data refresh"; then gh workflow run deploy.yml --ref main -f update_baselines=true; else echo "no new data"; fi
+        run: gh workflow run deploy.yml --ref main -f update_baselines=true

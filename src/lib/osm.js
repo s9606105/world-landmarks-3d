@@ -338,8 +338,12 @@ export function osmLayer({ data, cfg, country, result, renderer }) {
     // Edge case: the height map has ~2 m texels and the samples above sit 0.6 m inside the outline, so on slopes the
     // real corners can be higher (roof sinks into the hill) or lower (wall foot hangs in the air) than sampled:
     // stretch the base up and the wall foot down to the ground found around each real corner
+    // Edge case: the samples sit 0.6 m inside the outline, so a corner can still reach under a modelled structure
+    // (Taj Mahal: a corner under the raised forecourt terrace); test the real corners against the scene too
+    // (the height map's ~2 m texels can step over a thin modelled wall, so look a texel around each corner)
+    for (const [x, z] of poly) for (const [dx, dz] of [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]]) if (occupied(x + dx, z + dz, gmin)) { stats.skippedScene++; return false; }
     let gfoot = gmin;
-    for (const [x, z] of poly) for (const [dx, dz] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]]) { const g = groundAt(x + dx, z + dz); const sl = S.get(x + dx, z + dz); if (sl != null && sl < gfoot && gmin - sl <= 12) gfoot = sl; /* sunken plaza / embankment step under an overhanging corner */ if (g == null && waterY != null && gmin - waterY <= 12) gfoot = Math.min(gfoot, waterY - 0.5); /* corner over the river: the wall goes down into the water like a quay */ if (g == null || Math.abs(g - gmin) > 12) continue; gmax = Math.max(gmax, g); gfoot = Math.min(gfoot, g); }
+    for (const [x, z] of poly) for (const [dx, dz] of [[0, 0], [2, 0], [-2, 0], [0, 2], [0, -2]]) { const g = groundAt(x + dx, z + dz); const sl = S.get(x + dx, z + dz); if (sl != null && sl < gfoot && gmin - sl <= 12) gfoot = sl; /* sunken plaza / embankment step under an overhanging corner */ if (g == null && waterY != null && gmin - waterY <= 12) gfoot = Math.min(gfoot, waterY - 0.5); /* corner over the river: the wall goes down into the water like a quay */ if (g == null) continue; if (Math.abs(g - gmin) > 12) { stats.skippedZone++; return false; } /* a corner on a cliff or terrace edge (Taj Mahal riverside plinth): leave it out */ gmax = Math.max(gmax, g); gfoot = Math.min(gfoot, g); }
     // Edge case: the scene's terrain continues under its water (sea bed, tidal flat); a footprint whose ground is all
     // below the water line would be a drowned house, so leave it out (piers/over-water halls are modelled by hand)
     if (waterY != null && gmax < waterY + 0.3) { stats.skippedZone++; return false; }
