@@ -60,3 +60,30 @@ export function osmCheck() {
   }
   return { osm: true, stats: window.__osm, intersect, sampled, float03, float1, sunk, worst, sunkAt };
 }
+
+/**
+ * Estimated GPU memory of the current scene as a phone would hold it: unique textures (RGBA8 + mip chain), geometry
+ * buffers, instance matrices, the shadow map and the post-processing render targets at the quality tier's pixel ratio.
+ * Why: iOS kills a WebKit tab ("A problem repeatedly occurred") around 1–1.5 GB with no JS error to catch; Petronas
+ * crashed at ~570 MB of textures alone. renderer.info only counts objects, not bytes, so estimate the bytes here.
+ * @return {{texMB:number, geoMB:number, rtMB:number, totalMB:number, textures:number, geometries:number}}
+ * Time: O(scene) / Space: O(unique textures + geometries)
+ */
+export function gpuMemory() {
+  const E = window.__engine; const texs = new Set(), geos = new Set(); let tex = 0, geo = 0;
+  const addTex = (t) => { if (!t || !t.isTexture || texs.has(t) || t.isRenderTargetTexture) return; texs.add(t); const im = t.image || {}; const w = im.width || 0, h = im.height || 0; tex += w * h * 4 * (t.generateMipmaps === false ? 1 : 4 / 3) * (t.isCubeTexture ? 6 : 1); };
+  E.scene.traverse((o) => {
+    if (o.geometry && !geos.has(o.geometry)) { geos.add(o.geometry); for (const a of Object.values(o.geometry.attributes)) geo += a.array.byteLength; if (o.geometry.index) geo += o.geometry.index.array.byteLength; }
+    if (o.isInstancedMesh) geo += o.instanceMatrix.array.byteLength;
+    for (const m of o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []) {
+      for (const v of Object.values(m)) if (v && v.isTexture) addTex(v);
+      if (m.uniforms) for (const u of Object.values(m.uniforms)) addTex(u && u.value);
+    }
+  });
+  const q = E.q, c = E.renderer.domElement; const dprNow = E.renderer.getPixelRatio();
+  // render at the tier's pixel ratio a real phone would use (QA runs at devicePixelRatio 1)
+  const px = (c.width / dprNow) * (c.height / dprNow) * q.dpr * q.dpr;
+  const rt = q.shadow * q.shadow * 4 + px * 8 * (2 + (q.ao ? 3 : 0) + (q.bloom ? 2 : 0) + (q.smaa ? 2 : 0)) + (E.water ? q.water * q.water * 4 * 2 : 0);
+  const MB = (b) => Math.round(b / 1e6);
+  return { texMB: MB(tex), geoMB: MB(geo), rtMB: MB(rt), totalMB: MB(tex + geo + rt), textures: texs.size, geometries: geos.size };
+}

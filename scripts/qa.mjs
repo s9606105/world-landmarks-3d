@@ -6,7 +6,7 @@
  * Use case: GitHub Actions runs it against `vite preview` before deploying (a failure blocks the deploy);
  *           locally: `npm run build && npx vite preview --port 4173 & node scripts/qa.mjs`.
  *
- * Options: --base URL (default http://localhost:4173/)  --shard i/n  --only id,id  --out dir (default qa-out)
+ * Options: --base URL (default http://localhost:4173/)  --shard i/n  --only id,id  --out dir (default qa-out)  --leak (force the leak check)
  *          --from id (resume)  --no-float  --no-shots  --update (write screenshots as new baselines instead of comparing)
  * Env: CHROME = path to a Chromium binary (default: Playwright's bundled one)
  */
@@ -15,7 +15,7 @@ import path from 'node:path';
 import { chromium } from 'playwright';
 import { PNG } from 'pngjs';
 import { floatCheck } from './qa/float-check.js';
-import { renderBudget, osmCheck } from './qa/page-checks.js';
+import { renderBudget, osmCheck, gpuMemory } from './qa/page-checks.js';
 
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : (process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : true); };
@@ -29,6 +29,7 @@ const reg = fs.readFileSync(path.join(root, 'src/data/landmarks.js'), 'utf8');
 let ids = [...reg.matchAll(/id:\s*'([a-z0-9-]+)'[^}]*?c:\s*'([A-Z]{2})'/g)].map((m) => ({ id: m[1], c: m[2] }));
 if (!ids.length) ids = [...reg.matchAll(/c:\s*'([A-Z]{2})'[^}]*?id:\s*'([a-z0-9-]+)'/g)].map((m) => ({ id: m[2], c: m[1] }));
 ids = ids.filter((l) => fs.existsSync(path.join(root, `src/landmarks/${l.id}.js`)));
+const all = ids.slice();
 const from = arg('from', ''); if (from) ids = ids.slice(Math.max(0, ids.findIndex((l) => l.id === from)));
 const only = arg('only', ''); if (only) ids = ids.filter((l) => only.split(',').includes(l.id));
 const shard = arg('shard', ''); if (shard) { const [i, n] = shard.split('/').map(Number); ids = ids.filter((_, k) => k % n === i - 1); }
@@ -90,6 +91,11 @@ for (const { id, c } of ids) {
       const B = { ...budgets[view], ...(budgets.overrides?.[id]?.[view] || {}) };
       if (bud.calls > B.calls) fail(id, view, `draw calls ${bud.calls} > budget ${B.calls}`);
       if (bud.tris > B.tris) fail(id, view, `triangles ${bud.tris} > budget ${B.tris}`);
+      if (view === 'phone') {
+        const mem = await page.evaluate(gpuMemory); row.mem = mem;
+        if (B.memMB && mem.totalMB > B.memMB) fail(id, view, `estimated GPU memory ${mem.totalMB} MB > budget ${B.memMB} MB (textures ${mem.texMB}, geometry ${mem.geoMB}, render targets ${mem.rtMB})`);
+        if (B.texMB && mem.texMB > B.texMB) fail(id, view, `texture memory ${mem.texMB} MB > budget ${B.texMB} MB (${mem.textures} textures)`);
+      }
 
       if (view === 'desktop') {
         const o = await page.evaluate(osmCheck); row.osm = o;
@@ -117,11 +123,35 @@ for (const { id, c } of ids) {
         } else { row.shot = 'no baseline'; console.log('  note: no baseline yet'); }
       }
     } catch (e) { fail(id, view, 'load/check error: ' + String(e.message || e).slice(0, 300)); }
-    row.ms = Date.now() - t0; report.push(row); console.log('  ' + JSON.stringify({ calls: row.calls, tris: row.tris, shot: row.shot, float: row.float, osm: row.osm && { i: row.osm.intersect, f: row.osm.float03, s: row.osm.sunk, n: row.osm.sampled } }));
+    row.ms = Date.now() - t0; report.push(row); console.log('  ' + JSON.stringify({ calls: row.calls, tris: row.tris, mem: row.mem && row.mem.totalMB, shot: row.shot, float: row.float, osm: row.osm && { i: row.osm.intersect, f: row.osm.float03, s: row.osm.sunk, n: row.osm.sampled } }));
     await ctx.close().catch(() => {});
     // a software-GL crash takes the whole browser down: record the failure above and carry on with a fresh one
     if (!browser.isConnected()) browser = await launch();
   }
+}
+// Leak check (once, shard 1 or unsharded): browse several heavy scenes in one phone tab and come back; the GPU
+// object counts must return to where they were. Why: the iPhone crash on Petronas came partly from every visited
+// scene's textures staying on the GPU.
+if (arg('leak', false) || (!only && !from && (!shard || shard.startsWith('1/')))) {
+  console.log('leak check [phone]');
+  const seq = ['petronas-towers', 'tokyo-skytree', 'taipei-101', 'kinkakuji', 'petronas-towers'].filter((x) => all.some((l) => l.id === x));
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+  const page = await ctx.newPage(); await page.route(/tiles\.openfreemap\.org/, (r) => r.abort());
+  const counts = [];
+  try {
+    for (const [k, id] of seq.entries()) {
+      const c = all.find((l) => l.id === id).c.toLowerCase();
+      if (k === 0) await page.goto(`${BASE}?qa#/${c}/${id}`, { waitUntil: 'load', timeout: 120000 }); else await page.evaluate((h) => { location.hash = h; }, `#/${c}/${id}`);
+      await page.waitForTimeout(800);
+      await page.waitForFunction((id) => window.__engine && !window.__engine.loading && window.__engine.current && location.hash.endsWith(id), id, { timeout: 300000 });
+      await page.waitForTimeout(800);
+      counts.push(await page.evaluate(() => ({ ...window.__engine.renderer.info.memory })));
+    }
+    const a = counts[0], z = counts[counts.length - 1]; console.log('  ' + JSON.stringify(counts));
+    if (z.textures - a.textures > budgets.leak.textures) fail('leak', 'phone', `textures grew ${a.textures} → ${z.textures} after visiting ${seq.join(' → ')}`);
+    if (z.geometries - a.geometries > budgets.leak.geometries) fail('leak', 'phone', `geometries grew ${a.geometries} → ${z.geometries} after visiting ${seq.join(' → ')}`);
+  } catch (e) { fail('leak', 'phone', 'load/check error: ' + String(e.message || e).slice(0, 300)); }
+  await ctx.close().catch(() => {});
 }
 await browser.close();
 fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, `report${shard ? '-' + shard.replace('/', 'of') : ''}.json`), JSON.stringify({ failures, report }, null, 1));

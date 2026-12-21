@@ -9,12 +9,14 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
-import { natural, waterNormals, setMaxAnisotropy, setTexSize } from './lib/tex.js';
+import { natural, waterNormals, setMaxAnisotropy, setTexSize, clearTexCache } from './lib/tex.js';
 import { rng } from './lib/noise.js';
 
 export const QUALITY = {
   ultra: { dpr: 2, ao: true, bloom: true, shadow: 4096, smaa: true, water: 1024, tex: 1024 },
-  high: { dpr: 1.5, ao: true, bloom: true, shadow: 4096, smaa: true, water: 512, tex: 1024 },
+  // high is the phone default (auto on touch devices): iOS kills a WebKit tab around 1–1.5 GB, so textures stay at 512
+  // and the shadow map at 2048 (a 4096² depth map alone is 64 MB).
+  high: { dpr: 1.5, ao: true, bloom: true, shadow: 2048, smaa: true, water: 512, tex: 512 },
   medium: { dpr: 1.25, ao: false, bloom: true, shadow: 2048, smaa: true, water: 512, tex: 512 },
   low: { dpr: 1, ao: false, bloom: false, shadow: 1024, smaa: false, water: 256, tex: 512 },
 };
@@ -170,9 +172,13 @@ export class Engine {
   clear() {
     if (!this.current) return;
     const g = this.current.group; this.scene.remove(g);
-    g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { for (const k of ['envMap']) if (m[k]) m[k] = null; m.dispose(); }); } });
+    // Why: materials don't own their textures in three.js; without disposing them every visited scene's textures stayed
+    // on the GPU (and in the texture cache), which grew until iOS killed the tab.
+    const TEX = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap', 'alphaMap', 'bumpMap'];
+    g.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { for (const k of ['envMap']) if (m[k]) m[k] = null; for (const k of TEX) if (m[k]?.isTexture) m[k].dispose(); if (m.uniforms) for (const u of Object.values(m.uniforms)) if (u?.value?.isTexture) u.value.dispose(); m.dispose(); }); } });
     if (this.ground) { this.scene.remove(this.ground); this.ground.geometry.dispose(); this.ground.material.dispose(); this.ground = null; }
-    if (this.water) { this.scene.remove(this.water); this.water.geometry.dispose(); this.water.material.dispose(); this.water = null; }
+    if (this.water) { this.scene.remove(this.water); this.water.geometry.dispose(); this.water.material.dispose(); this.water.getRenderTarget?.()?.dispose(); this.water = null; }
+    clearTexCache(); // the cache only saves repainting within one scene; across scenes it was a leak
     this.nightMats = []; this.frameHooks = []; this.current = null;
   }
 

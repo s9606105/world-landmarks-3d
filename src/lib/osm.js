@@ -19,7 +19,11 @@ const cache = new Map();
 export function loadOSM(id) {
   if (cache.has(id)) return cache.get(id);
   const p = fetch(`./osm/${id}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  cache.set(id, p); return p;
+  cache.set(id, p);
+  // Why: a parsed dense-city extract is tens of MB of JS objects; keep only the last two (current + back) so browsing
+  // many scenes on a phone doesn't pile them up.
+  while (cache.size > 2) cache.delete(cache.keys().next().value);
+  return p;
 }
 
 /**

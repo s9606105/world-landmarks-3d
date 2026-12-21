@@ -1,6 +1,19 @@
 {
-  "desktop": { "calls": 800, "tris": 6500000 },
-  "phone": { "calls": 720, "tris": 6500000 },
+  "desktop": {
+    "calls": 800,
+    "tris": 6500000
+  },
+  "phone": {
+    "calls": 720,
+    "tris": 6500000,
+    "memMB": 360,
+    "texMB": 220
+  },
   "screenshotMaxDiff": 0.04,
-  "overrides": {}
+  "overrides": {},
+  "_doc": "phone memMB/texMB: estimated GPU bytes (scripts/qa/page-checks.js gpuMemory); iOS kills the tab near 1-1.5 GB. leak: max growth in textures/geometries after visiting other scenes and coming back.",
+  "leak": {
+    "textures": 12,
+    "geometries": 12
+  }
 }
