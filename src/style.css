@@ -93,3 +93,29 @@ body.mode-map .list { max-height: calc(100vh - 140px); }
 .attr span:not([hidden]) ~ span:not([hidden])::before { content: ' · '; }
 body.mode-map .attr { display: none; }
 @media (max-width: 760px) { .attr { top: auto; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 4px); right: auto; left: 50%; transform: translateX(-50%); font-size: 10px; max-width: 92vw; text-align: center; } }
+
+/* 課本裡的世界 */
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 2px; }
+.tags span { font-size: 11.5px; padding: 2px 8px; border-radius: 999px; background: rgba(127,180,232,0.16); color: #cfe3f7; }
+.info .info-body { max-height: min(52vh, 420px); overflow-y: auto; }
+.quiz, .cmp { right: 12px; top: 84px; width: min(360px, calc(100vw - 24px)); padding: 12px 14px; z-index: 6; }
+.quiz-head { display: flex; align-items: center; gap: 10px; }
+.quiz-head b { flex: 1; font-size: 15px; } .quiz-head span { font-size: 12px; color: var(--muted); }
+.quiz p { font-size: 14px; line-height: 1.55; margin: 8px 0; }
+.quiz-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.quiz-opts button { text-align: left; padding: 10px; font-size: 13.5px; line-height: 1.35; min-height: 48px; }
+.quiz-opts button.right { background: rgba(70,170,100,0.45); border-color: #5fc983; }
+.quiz-opts button.wrong { background: rgba(200,70,60,0.45); border-color: #e07060; }
+.quiz .primary, .cmp .primary { width: 100%; margin-top: 10px; padding: 10px; font-weight: 600; background: rgba(232,176,74,0.28); border-color: #e8b04a; }
+.cmp-pick { display: grid; gap: 6px; margin-top: 8px; } .cmp-pick select { width: 100%; padding: 8px; font-size: 14px; }
+.cmp ul { margin: 8px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.7; }
+body.mode-quiz .top .pickers, body.mode-quiz #list, body.mode-quiz #info { display: none; }
+body.mode-quiz.quiz-revealed #info { display: block; }
+body.mode-compare #list, body.mode-compare #info { display: none; }
+@media (max-width: 760px) {
+  .quiz, .cmp { top: auto; bottom: calc(118px + env(safe-area-inset-bottom)); left: 12px; right: 12px; width: auto; }
+  .quiz-opts button { font-size: 13px; padding: 8px; }
+}
+
+.cmp.min .cmp-pick, .cmp.min #cmpGo { display: none; }
+.cmp .quiz-head b { cursor: pointer; } .cmp.min .quiz-head b::after { content: ' ▸ 更換'; font-weight: 400; font-size: 12px; color: var(--muted); }

@@ -85,7 +85,7 @@ export class Engine {
     const isMobile = matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) < 600;
     const q = this.q = QUALITY[name === 'auto' ? (isMobile ? 'high' : 'ultra') : name];
     setTexSize(q.tex);
-    this.gtao.enabled = q.ao; this.bloom.enabled = q.bloom && (this.night || 0) > 0.25; this.smaa.enabled = q.smaa;
+    this.gtao.enabled = q.ao && !this.noAO; this.bloom.enabled = q.bloom && (this.night || 0) > 0.25; this.smaa.enabled = q.smaa;
     this.sun.shadow.mapSize.set(q.shadow, q.shadow); if (this.sun.shadow.map) { this.sun.shadow.map.dispose(); this.sun.shadow.map = null; }
     this.resize();
   }
@@ -95,7 +95,7 @@ export class Engine {
     const f = this.fps; f.frames++; f.t += dt;
     if (f.t > 2) { f.value = f.frames / f.t; f.frames = 0; f.t = 0;
       const order = ['ultra', 'high', 'medium', 'low']; const i = order.indexOf(Object.keys(QUALITY).find(k => QUALITY[k] === this.q));
-      if (f.value < 24 && i < 3) { const nq = QUALITY[order[i + 1]]; this.q = nq; this.gtao.enabled = nq.ao; this.bloom.enabled = nq.bloom && (this.night || 0) > 0.25; this.smaa.enabled = nq.smaa; this.resize(); this.onQualityAuto?.(order[i + 1]); }
+      if (f.value < 24 && i < 3) { const nq = QUALITY[order[i + 1]]; this.q = nq; this.gtao.enabled = nq.ao && !this.noAO; this.bloom.enabled = nq.bloom && (this.night || 0) > 0.25; this.smaa.enabled = nq.smaa; this.resize(); this.onQualityAuto?.(order[i + 1]); }
     }
   }
 
@@ -241,6 +241,18 @@ export class Engine {
     const want = Math.min(need(1), desk) * 0.8; if (want <= phone) return 1;
     let m = 1; while (m < 1.6 && 0.8 * Math.min(need(m), desk * need(m) / need(1)) > phone) m += 0.05;
     return m;
+  }
+  /**
+   * Close-up of one part of the landmark (quiz mode): rotate the home view by `turn` radians, move in to `k` of the home
+   * distance and aim at a point inside the focus box picked by u, w in [0, 1].
+   * @param {number} k @param {number} turn @param {number} u @param {number} w @return {void}
+   */
+  peek(k, turn, u, w) {
+    if (!this.home || !this.current) return; const f = this.current.focus;
+    const t = this.home.target.clone(); const v = this.home.pos.clone().sub(t).applyAxisAngle(new THREE.Vector3(0, 1, 0), turn).multiplyScalar(k);
+    if (f) { t.x = f.min.x + (f.max.x - f.min.x) * (0.3 + 0.4 * u); t.y = f.min.y + (f.max.y - f.min.y) * (0.25 + 0.5 * w); t.z = (f.min.z + f.max.z) / 2; }
+    const pos = t.clone().add(v); pos.y = Math.max(pos.y, t.y * 0.4 + 1.5);
+    this.camera.position.copy(pos); this.controls.target.copy(t); this.controls.update();
   }
   resetView() { if (!this.home) return; this.camera.position.copy(this.home.pos); this.controls.target.copy(this.home.target); this.controls.update(); }
 

@@ -153,6 +153,31 @@ if (arg('leak', false) || (!only && !from && (!shard || shard.startsWith('1/')))
   } catch (e) { fail('leak', 'phone', 'load/check error: ' + String(e.message || e).slice(0, 300)); }
   await ctx.close().catch(() => {});
 }
+// 課本裡的世界 modes (same shard as the leak check): the quiz must offer 4 choices without revealing the answer, and the
+// compare view (2–3 full scenes at once) must stay inside the phone memory budget even for the heaviest trio.
+if (arg('leak', false) || (!only && !from && (!shard || shard.startsWith('1/')))) {
+  for (const route of ['quiz', 'compare/taipei-101,burj-khalifa,eiffel-tower', 'compare/petronas-towers,cn-tower,n-seoul-tower']) {
+    console.log(`mode ${route} [phone]`);
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
+    const page = await ctx.newPage(); const errors = []; page.on('pageerror', (e) => errors.push(e.message.slice(0, 300))); page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
+    await page.route(/tiles\.openfreemap\.org/, (r) => r.abort());
+    try {
+      await page.goto(`${BASE}?qa#/${route}`, { waitUntil: 'load', timeout: 120000 });
+      await page.waitForFunction(() => window.__engine && !window.__engine.loading && window.__engine.current, null, { timeout: 300000 });
+      await page.waitForTimeout(1200);
+      const real = errors.filter((e) => !/openfreemap|Failed to load resource|net::ERR_/.test(e)); if (real.length) fail(route, 'phone', 'console errors: ' + real.slice(0, 3).join(' | '));
+      if (route === 'quiz') {
+        const q = await page.evaluate(() => ({ opts: document.querySelectorAll('#quizOpts button').length, title: document.title, hash: location.hash, info: getComputedStyle(document.getElementById('info')).display }));
+        if (q.opts !== 4) fail(route, 'phone', `quiz shows ${q.opts} choices (want 4)`);
+        if (q.info !== 'none' || q.hash !== '#/quiz') fail(route, 'phone', `quiz reveals the answer (info ${q.info}, hash ${q.hash})`);
+      } else {
+        const mem = await page.evaluate(gpuMemory); const B = budgets.phone; console.log('  ' + JSON.stringify(mem));
+        if (mem.totalMB > B.memMB) fail(route, 'phone', `estimated GPU memory ${mem.totalMB} MB > budget ${B.memMB} MB`);
+      }
+    } catch (e) { fail(route, 'phone', 'load/check error: ' + String(e.message || e).slice(0, 300)); }
+    await ctx.close().catch(() => {});
+  }
+}
 await browser.close();
 fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, `report${shard ? '-' + shard.replace('/', 'of') : ''}.json`), JSON.stringify({ failures, report }, null, 1));
 if (failures.length) { console.log(`\nQA FAILED (${failures.length}):\n` + failures.map((f) => ' - ' + f).join('\n')); process.exit(1); }
